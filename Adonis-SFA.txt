@@ -130,7 +130,7 @@ for key, value in pairs(map) do
   adonisSFA[key] = value
 end
 
-g.ADONIS_SFA = adonisSFA
+g.SCARLET_SFA = adonisSFA
 local list = {}
 
 local function f2(p1, p2)
@@ -148,8 +148,8 @@ end
 
 local function f3()
   pcall(function()
-    if v10.makefolder and not (v10.isfolder and v10.isfolder("Adonis-SFA")) then
-      v10.makefolder("Adonis-SFA")
+    if v10.makefolder and not (v10.isfolder and v10.isfolder("Scarlet-SFA")) then
+      v10.makefolder("Scarlet-SFA")
     end
   end)
 end
@@ -181,7 +181,7 @@ local function f5()
   f3()
   local joined = table.concat(list2, "\n")
 
-  local v14 = pcall(v10.writefile, "Adonis-SFA/" .. v11, joined)
+  local v14 = pcall(v10.writefile, "Scarlet-SFA/" .. v11, joined)
     or pcall(v10.writefile, "SFA_" .. v11, joined)
 
   if v14 then
@@ -227,7 +227,7 @@ local function f9()
 
   f3()
   local v17 = f7()
-  local v18 = v17 and pcall(v10.writefile, "Adonis-SFA/config.json", v17)
+  local v18 = v17 and pcall(v10.writefile, "Scarlet-SFA/config.json", v17)
 
   if v18 then
     v15 = {}
@@ -246,8 +246,8 @@ local function f10()
   end
 
   local ok3, result3 = pcall(function()
-    return v10.isfile("Adonis-SFA/config.json")
-      and httpService:JSONDecode(v10.readfile("Adonis-SFA/config.json"))
+    return v10.isfile("Scarlet-SFA/config.json")
+      and httpService:JSONDecode(v10.readfile("Scarlet-SFA/config.json"))
   end)
 
   if not ok3 or type(result3) ~= "table" then
@@ -2680,51 +2680,12 @@ local ok21, result14 = pcall(function()
   end
 
   local flag2 = false
-  local adonisHubLogoPng
-
-  task.spawn(function()
-    pcall(function()
-      local asset2 = v10.asset
-
-      if not (asset2 and v10.writefile) then
-        return
-      end
-
-      local v174 = "AdonisHub/logo.png"
-
-      if v10.makefolder and not (v10.isfolder and v10.isfolder("AdonisHub")) then
-        v10.makefolder("AdonisHub")
-      end
-
-      if not (v10.isfile and v10.isfile(v174)) then
-        local v175 = game
-
-        v10.writefile(
-          v174, v175:HttpGet("https://i.ibb.co/LXT2sSkD/adonis-thumbnail-crop-chuan.png")
-        )
-      end
-
-      adonisHubLogoPng = asset2("AdonisHub/logo.png")
-    end)
-
-    flag2 = true
-  end)
-
-  f14(function() return flag2 end, 3)
+  flag2 = true
 
   local function f85(udim, parent)
-    if adonisHubLogoPng then
-      return getInstance("ImageLabel", {
-        Size = udim,
-        BackgroundTransparency = 1,
-        Image = adonisHubLogoPng,
-        Parent = parent,
-      }, { f82() })
-    end
-
     local v176 = f84({
       Size = udim,
-      Text = "A",
+      Text = "S",
       Font = v168.black,
       TextSize = 18,
       TextXAlignment = Enum.TextXAlignment.Center,
@@ -3291,7 +3252,7 @@ local ok21, result14 = pcall(function()
   v182.Position = UDim2.fromOffset(1.5, 1.5)
 
   f84({
-    Text = "Adonis Hub",
+    Text = "Scarlet Hub",
     TextSize = 15,
     Font = v168.black,
     Size = UDim2.fromOffset(100, 18),
@@ -3601,7 +3562,7 @@ local ok21, result14 = pcall(function()
   v194.Position = UDim2.fromOffset(5, 5)
 
   f84({
-    Text = "Adonis Hub",
+    Text = "Scarlet Hub",
     TextSize = 13,
     Font = v168.black,
     Size = UDim2.fromOffset(100, 48),
@@ -4150,7 +4111,7 @@ local ok21, result14 = pcall(function()
 
         if v10.request then
           local v212 = v10.request({
-            Url = "https://discord.com/api/v10/invites/YAcerExhBs?with_counts=true",
+            Url = "https://discord.com/api/v10/invites/aZZvNyU2vp?with_counts=true",
             Method = "GET",
           })
 
@@ -4160,7 +4121,7 @@ local ok21, result14 = pcall(function()
 
           body = v212.Body
         else
-          body = game:HttpGet("https://discord.com/api/v10/invites/YAcerExhBs?with_counts=true")
+          body = game:HttpGet("https://discord.com/api/v10/invites/aZZvNyU2vp?with_counts=true")
         end
 
         return httpService:JSONDecode(body)
@@ -4263,7 +4224,7 @@ local ok21, result14 = pcall(function()
       local v218
 
       if v10.clipboard then
-        v217, v218 = pcall(v10.clipboard, "https://discord.com/invite/YAcerExhBs")
+        v217, v218 = pcall(v10.clipboard, "https://discord.com/invite/aZZvNyU2vp")
       end
 
       instance24.Text = f87(v217 and v218 ~= false and "Copied!" or "Copy unavailable")
@@ -4914,7 +4875,7 @@ local ok21, result14 = pcall(function()
   f89()
   f94()
   f102()
-  f92("Adonis Hub", v19 and "loaded (config restored)" or "loaded")
+  f92("Scarlet Hub", v19 and "loaded (config restored)" or "loaded")
 
   instance8.Size = UDim2.fromOffset(880, 528)
   instance8.BackgroundTransparency = 1
