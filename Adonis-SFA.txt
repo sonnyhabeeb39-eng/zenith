@@ -1,3 +1,36 @@
+-- Scarlet Hub | Panda Auth Loader
+local PUSL = loadstring(game:HttpGet("https://secure.pandauth.com/pv4/lib"))()
+
+PUSL.configure({
+  serviceId = "scarlethub",
+})
+
+local Patriot = loadstring(game:HttpGet("https://raw.githubusercontent.com/SyndromeXph/Patriot-Key-System-Ui-Library/refs/heads/main/PatriotUi.luau"))()
+
+Patriot.Links.GetKey = "https://dash.pandauth.com/getkey/scarlethub?hwid=" .. tostring(game:GetService("RbxAnalyticsService"):GetClientId())
+Patriot.Links.Discord = "https://discord.gg/aZZvNyU2vp"
+
+Patriot.Storage.FileName = "scarlet_key"
+Patriot.Storage.Remember = true
+Patriot.Storage.AutoLoad = true
+
+Patriot.Appearance.Title = "Scarlet Hub"
+Patriot.Appearance.Subtitle = "Verify your key to continue"
+Patriot.Appearance.Icon = rbxassetid://95721401302279
+
+Patriot.Theme.AccentColor = Color3.fromRGB(180, 40, 40)
+Patriot.Theme.Background = Color3.fromRGB(10, 10, 15)
+
+Patriot.Callbacks.OnVerify = function(key)
+  return PUSL.validate(key)
+end
+
+Patriot.Callbacks.OnSuccess = function()
+  -- main script begins below
+end
+
+Patriot:Init()
+
 local players = game:GetService("Players")
 local replicatedStorage = game:GetService("ReplicatedStorage")
 local collectionService = game:GetService("CollectionService")
