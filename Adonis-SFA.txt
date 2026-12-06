@@ -29,7 +29,7 @@ Patriot.Callbacks.OnSuccess = function()
   -- main script begins below
 end
 
-Patriot:Init()
+Patriot:Run()
 
 local players = game:GetService("Players")
 local replicatedStorage = game:GetService("ReplicatedStorage")
