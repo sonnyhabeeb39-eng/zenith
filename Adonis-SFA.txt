@@ -2680,9 +2680,46 @@ local ok21, result14 = pcall(function()
   end
 
   local flag2 = false
-  flag2 = true
+  local scarletLogoPng
+
+  task.spawn(function()
+    pcall(function()
+      local asset2 = v10.asset
+
+      if not (asset2 and v10.writefile) then
+        return
+      end
+
+      local v174 = "ScarletHub/logo.png"
+
+      if v10.makefolder and not (v10.isfolder and v10.isfolder("ScarletHub")) then
+        v10.makefolder("ScarletHub")
+      end
+
+      if not (v10.isfile and v10.isfile(v174)) then
+        v10.writefile(
+          v174, game:HttpGet("https://i.ibb.co/JRvQjzNN/file-000000005e5c81f5886eeb29b02b89f7.png")
+        )
+      end
+
+      scarletLogoPng = asset2("ScarletHub/logo.png")
+    end)
+
+    flag2 = true
+  end)
+
+  f14(function() return flag2 end, 3)
 
   local function f85(udim, parent)
+    if scarletLogoPng then
+      return getInstance("ImageLabel", {
+        Size = udim,
+        BackgroundTransparency = 1,
+        Image = scarletLogoPng,
+        Parent = parent,
+      }, { f82() })
+    end
+
     local v176 = f84({
       Size = udim,
       Text = "S",
