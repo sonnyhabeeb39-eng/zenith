@@ -16,7 +16,7 @@ Patriot.Storage.AutoLoad = true
 
 Patriot.Appearance.Title = "Scarlet Hub"
 Patriot.Appearance.Subtitle = "Verify your key to continue"
-Patriot.Appearance.Icon = rbxassetid://95721401302279
+Patriot.Appearance.Icon = "https://i.ibb.co/JRvQjzNN/file-000000005e5c81f5886eeb29b02b89f7.png"
 
 Patriot.Theme.AccentColor = Color3.fromRGB(180, 40, 40)
 Patriot.Theme.Background = Color3.fromRGB(10, 10, 15)
