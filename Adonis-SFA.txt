@@ -1,0 +1,5251 @@
+local players = game:GetService("Players")
+local replicatedStorage = game:GetService("ReplicatedStorage")
+local collectionService = game:GetService("CollectionService")
+local runService = game:GetService("RunService")
+local userInputService = game:GetService("UserInputService")
+local tweenService = game:GetService("TweenService")
+local httpService = game:GetService("HttpService")
+local virtualInputManager = game:GetService("VirtualInputManager")
+local guiService = game:GetService("GuiService")
+local virtualUser = game:GetService("VirtualUser")
+local statsService = game:GetService("Stats")
+local v1 = 134649509355224
+
+local v2 = {
+  RetryGap = 0.5,
+  ShotWait = 0.45,
+  MaxLock = 13,
+  ModeMisses = 5,
+  EdgeX = 31,
+  RangeMargin = 4,
+  LaneOffset = 16,
+  BagProbe = 60,
+  FullMisses = 3,
+  AimGap = 45,
+  TapDelay = 0.35,
+  ProbeEarly = 0.7,
+  ScopeEarly = 1,
+  LowerWait = 12,
+  WatchEvery = 5,
+  QuestWait = 8,
+}
+
+local g = type(getgenv) == "function" and getgenv() or _G
+
+local function f1(...)
+  for i = 1, select("#", ...) do
+    local v3 = select(i, ...)
+
+    if type(v3) == "function" then
+      return v3
+    end
+  end
+end
+
+local v4 = f1(writefile, g.writefile)
+local v5 = f1(readfile, g.readfile)
+local v6 = f1(isfile, g.isfile)
+local v7 = f1(makefolder, g.makefolder)
+local v8 = f1(isfolder, g.isfolder)
+local asset = f1(getcustomasset, getsynasset)
+local v9 = request
+local httpRequest = http_request
+
+local v10 = {
+  writefile = v4,
+  readfile = v5,
+  isfile = v6,
+  makefolder = v7,
+  isfolder = v8,
+  asset = asset,
+  request = f1(
+    v9, httpRequest, g.request, type(syn) == "table" and syn.request or nil,
+    type(http) == "table" and http.request or nil
+  ),
+  clipboard = f1(setclipboard, toclipboard, set_clipboard),
+  identify = f1(identifyexecutor, getexecutorname),
+  firesignal = f1(firesignal, g.firesignal),
+  getconnections = f1(getconnections, get_signal_cons),
+  click = f1(mouse1click, g.mouse1click),
+  identity = f1(setthreadidentity, set_thread_identity, setidentity),
+  getidentity = f1(getthreadidentity, get_thread_identity, getidentity),
+}
+
+if type(g.SFATestStop) == "function" then
+  pcall(g.SFATestStop)
+end
+
+local localPlayer = players.LocalPlayer
+local waitForChild = replicatedStorage:WaitForChild("Remotes", 15)
+
+if not waitForChild then
+  warn("[SFA test_v11] Không thấy ReplicatedStorage.Remotes — sai game?")
+  return
+end
+
+local map = {
+  AutoCycle = false,
+  CycleTrain = 60,
+  CycleSnipes = 5,
+  AutoSnipe = false,
+  SilentSnipe = true,
+  AutoTrain = false,
+  AutoTapBoost = true,
+  AutoEquipBest = true,
+  AutoSellAll = false,
+  AutoSellIncome = false,
+  SellIncome = 1000,
+  SellIncomeEvery = 60,
+  SellAllEvery = 60,
+  Language = "English",
+  AutoBuyGun = false,
+  AutoUpTarget = false,
+  AutoUpFarm = false,
+  AutoIndex = false,
+  AutoQuest = false,
+  AutoReroll = false,
+  AutoCollectIndex = false,
+  HideOtherPets = false,
+  AutoOffline = false,
+  AntiAFK = true,
+  PetPopup = true,
+  AutoSaveConfig = true,
+}
+
+local adonisSFA = {
+  Running = true,
+  MenuKey = "RightControl",
+  status = "Idle",
+  pets = {},
+  kills = 0,
+  shots = 0,
+  mode = 1,
+  miss = 0,
+  lastKill = os.clock(),
+  readyAt = 0,
+  loaded = {},
+}
+
+for key, value in pairs(map) do
+  adonisSFA[key] = value
+end
+
+g.ADONIS_SFA = adonisSFA
+local list = {}
+
+local function f2(p1, p2)
+  local ok, result = pcall(function() return p1:Connect(p2) end)
+
+  if ok and result then
+    list[#list + 1] = result
+    return result
+  end
+end
+
+local function getText(p3)
+  return string.format("%.0f", tonumber(p3) or 0)
+end
+
+local function f3()
+  pcall(function()
+    if v10.makefolder and not (v10.isfolder and v10.isfolder("Adonis-SFA")) then
+      v10.makefolder("Adonis-SFA")
+    end
+  end)
+end
+
+local now = os.clock()
+local list2 = {}
+local flag = false
+local v11 = "test_v11_" .. getText(os.time()) .. ".txt"
+
+local function f4(p4, ...)
+  local v12 = p4
+  local v13 = true
+
+  if select("#", ...) > 0 then
+    v13, v12 = pcall(string.format, p4, ...)
+  end
+
+  local text = string.format("[%7.2f] %s", os.clock() - now, v13 and v12 or tostring(p4))
+  list2[#list2 + 1] = text
+  flag = true
+  print("[SFA test_v11] " .. text)
+end
+
+local function f5()
+  if not v10.writefile then
+    return false
+  end
+
+  f3()
+  local joined = table.concat(list2, "\n")
+
+  local v14 = pcall(v10.writefile, "Adonis-SFA/" .. v11, joined)
+    or pcall(v10.writefile, "SFA_" .. v11, joined)
+
+  if v14 then
+    flag = false
+  end
+
+  return v14
+end
+
+local function f6(p5, p6)
+  if adonisSFA.OnReport then
+    pcall(adonisSFA.OnReport, p5, p6)
+  end
+end
+
+local v15
+
+local function f7()
+  local v16 = {}
+
+  for key2 in pairs(map) do
+    v16[key2] = adonisSFA[key2]
+  end
+
+  local ok2, result2 = pcall(function() return httpService:JSONEncode(v16) end)
+  return ok2 and result2 or nil
+end
+
+local function f8(p7)
+  for key3 in pairs(map) do
+    if not p7 or p7[key3] ~= adonisSFA[key3] then
+      return false
+    end
+  end
+
+  return true
+end
+
+local function f9()
+  if not v10.writefile then
+    return false
+  end
+
+  f3()
+  local v17 = f7()
+  local v18 = v17 and pcall(v10.writefile, "Adonis-SFA/config.json", v17)
+
+  if v18 then
+    v15 = {}
+
+    for key4 in pairs(map) do
+      v15[key4] = adonisSFA[key4]
+    end
+  end
+
+  return v18 and true or false
+end
+
+local function f10()
+  if not (v10.readfile and v10.isfile) then
+    return false
+  end
+
+  local ok3, result3 = pcall(function()
+    return v10.isfile("Adonis-SFA/config.json")
+      and httpService:JSONDecode(v10.readfile("Adonis-SFA/config.json"))
+  end)
+
+  if not ok3 or type(result3) ~= "table" then
+    return false
+  end
+
+  for key5, value2 in pairs(map) do
+    if type(result3[key5]) == type(value2) then
+      adonisSFA[key5] = result3[key5]
+    end
+  end
+
+  return true
+end
+
+local v19 = f10()
+
+local function getGetAttribute(attribute)
+  return localPlayer:GetAttribute(attribute)
+end
+
+local function f11(p8)
+  local getAttribute = getGetAttribute(p8)
+  return type(getAttribute) == "number" and getAttribute or 0
+end
+
+local function getText2(p9)
+  local v20 = tonumber(p9) or 0
+  local v21 = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc" }
+  local v22 = 1
+
+  while math.abs(v20) >= 1000 and v22 < #v21 do
+    v20 = v20 / 1000
+    v22 = v22 + 1
+  end
+
+  return v22 == 1 and tostring(math.floor(v20)) or string.format("%.2f%s", v20, v21[v22])
+end
+
+local v23 = {
+  k = 1000,
+  m = 1000000,
+  b = 1000000000,
+  t = 1000000000000,
+  qa = 1000000000000000,
+  qi = 1000000000000000000,
+  sx = 1e+21,
+  sp = 1e+24,
+  oc = 1e+27,
+}
+
+local function f12(text2)
+  local replaced = string.gsub(string.lower(tostring(text2)), "[%s,%$]", "")
+  local replaced2 = string.gsub(replaced, "/s$", "")
+  local v24, v25 = string.match(replaced2, "^([%d%.]+)(%a*)$")
+  local v26 = tonumber(v24)
+
+  if not v26 or v25 ~= "" and not v23[v25] then
+    return nil
+  end
+
+  return v26 * (v23[v25] or 1)
+end
+
+local function getText3()
+  return string.format(
+    "money=%s income=%s zoom=%.2f points=%s gun=%s bia=%s farm=%s stage=%s tap=%s line=%s pets=%d",
+    getText2(f11("Money")), getText2(f11("PetIncome")), f11("ScopeZoom"),
+    getText2(f11("ScopePoints")), tostring(getGetAttribute("GunId")),
+    tostring(getGetAttribute("AfkTargetLevel")), tostring(getGetAttribute("FarmLevel")),
+    tostring(getGetAttribute("ReachStage")), tostring(getGetAttribute("AfkTraining")),
+    tostring(getGetAttribute("OnScopeLine")), #adonisSFA.pets
+  )
+end
+
+local function f13(p10, ...)
+  local findFirstChild = waitForChild:FindFirstChild(p10)
+
+  if not findFirstChild then
+    f4("KHÔNG thấy remote %s", p10)
+    return false
+  end
+
+  local ok4, result4 = pcall(findFirstChild.FireServer, findFirstChild, ...)
+
+  if not ok4 then
+    f4("%s lỗi: %s", p10, tostring(result4))
+  end
+
+  return ok4
+end
+
+local function f14(p11, shotWait, p12)
+  local now2 = os.clock()
+
+  while adonisSFA.Running and os.clock() - now2 < shotWait do
+    local ok5, result5 = pcall(p11)
+
+    if ok5 and result5 then
+      return true, os.clock() - now2
+    end
+
+    task.wait(p12 or 0.05)
+  end
+
+  return false
+end
+
+local function getHumanoidRootPart()
+  local character = localPlayer.Character
+
+  local humanoid = character
+  humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+  local humanoidRootPart = character
+  humanoidRootPart = character and character:FindFirstChild("HumanoidRootPart")
+
+  if humanoid and humanoidRootPart and humanoid.Health > 0 then
+    return humanoidRootPart, humanoid, character
+  end
+end
+
+local function f15(p13)
+  for _, value3 in ipairs(collectionService:GetTagged(p13)) do
+    if value3:IsA("BasePart") and value3:IsDescendantOf(workspace) then
+      return value3
+    end
+  end
+end
+
+local function f16(p14)
+  local humanoidRootPart2, _, character2 = getHumanoidRootPart()
+
+  if not humanoidRootPart2 then
+    return false
+  end
+
+  character2:PivotTo(CFrame.new(p14))
+  humanoidRootPart2.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+  return true
+end
+
+local function f17(p15)
+  local humanoidRootPart3, humanoid2 = getHumanoidRootPart()
+
+  if not humanoidRootPart3 then
+    return nil
+  end
+
+  return p15.Position
+    + Vector3.new(0, p15.Size.Y / 2 + humanoid2.HipHeight + humanoidRootPart3.Size.Y / 2, 0)
+end
+
+local function f18()
+  if not getGetAttribute("AfkTraining") then
+    return true
+  end
+
+  f13("AfkLeave")
+  local v27 = f14(function() return not getGetAttribute("AfkTraining") end, 3)
+
+  if not v27 then
+    f4("AfkLeave: KHÔNG rời được")
+  end
+
+  return v27
+end
+
+local function getFindFirstChild(p16)
+  local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+  return playerGui and playerGui:FindFirstChild(p16)
+end
+
+local v28 = {}
+
+local function f19(key6, p17)
+  task.spawn(function()
+    local ok6, result6 = pcall(p17)
+
+    if not ok6 or not result6 then
+      f4("Module %s: không thấy", key6)
+      return
+    end
+
+    local v29
+
+    if v10.getidentity then
+      pcall(function() v29 = v10.getidentity() end)
+    end
+
+    if v10.identity then
+      pcall(v10.identity, 2)
+    end
+
+    local ok7, v30 = pcall(require, result6)
+
+    if v10.identity then
+      pcall(v10.identity, v29 or 8)
+    end
+
+    if ok7 and type(v30) == "table" then
+      v28[key6] = v30
+    else
+      f4("Module %s: require lỗi %s", key6, tostring(v30))
+    end
+  end)
+end
+
+f19("Eggs", function() return replicatedStorage.Shared.Eggs end)
+f19("Herd", function() return replicatedStorage.Shared.Herd end)
+f19("AnimalIndex", function() return replicatedStorage.Shared.AnimalIndex end)
+f19("ShotCutscene", function() return localPlayer.PlayerScripts.Client.ShotCutscene end)
+f19("Icons", function() return localPlayer.PlayerScripts.Client.Icons end)
+f19("Scope", function() return localPlayer.PlayerScripts.Client.Scope end)
+
+f14(function() return v28.Eggs and v28.ShotCutscene and v28.Scope and v28.AnimalIndex end, 4)
+
+local function f20(p18)
+  local window = adonisSFA.window
+  local visible = window and window.Visible
+
+  if visible then
+    window.Visible = false
+  end
+
+  local ok8 = pcall(p18)
+
+  if visible and adonisSFA.menuOpen then
+    window.Visible = true
+  end
+
+  return ok8
+end
+
+local function f21(p19, p20)
+  return f20(function()
+    local v31 = virtualInputManager
+
+    if adonisSFA.window then
+      task.wait()
+    end
+
+    v31:SendMouseButtonEvent(p19, p20, 0, true, game, 0)
+    task.wait(0.05)
+    v31:SendMouseButtonEvent(p19, p20, 0, false, game, 0)
+  end)
+end
+
+local v32 = {
+  {
+    "firesignal",
+    function(p21)
+      if not v10.firesignal then
+        return false
+      end
+
+      v10.firesignal(p21.Activated)
+      return true
+    end,
+  },
+  {
+    "getconnections",
+    function(p22)
+      if not v10.getconnections then
+        return false
+      end
+
+      local count = 0
+
+      for _, value4 in ipairs(v10.getconnections(p22.Activated)) do
+        if type(value4.Function) == "function" then
+          task.spawn(value4.Function)
+          count = count + 1
+        elseif value4.Fire then
+          value4:Fire()
+          count = count + 1
+        end
+      end
+
+      return count > 0
+    end,
+  },
+  {
+    "VirtualInput",
+    function(p23, p24)
+      if p24 and not (userInputService.TouchEnabled and p23.Visible) then
+        local viewportSize = workspace.CurrentCamera.ViewportSize
+        return f21(viewportSize.X / 2, viewportSize.Y / 2)
+      end
+
+      local getGuiInset = guiService:GetGuiInset()
+      local absolutePosition = p23.AbsolutePosition
+      local absoluteSize = p23.AbsoluteSize
+
+      return f21(
+        absolutePosition.X + absoluteSize.X / 2 + getGuiInset.X,
+        absolutePosition.Y + absoluteSize.Y / 2 + getGuiInset.Y
+      )
+    end,
+  },
+  {
+    "mouse1click",
+    function(_, p25)
+      if not p25 or not v10.click then
+        return false
+      end
+
+      return f20(function() v10.click() end)
+    end,
+  },
+}
+
+local function f22(p26, p27, p28)
+  for j = 0, #v32 - 1 do
+    local v33 = (p27 - 1 + j) % #v32 + 1
+    local ok9, result7 = pcall(v32[v33][2], p26, p28)
+
+    if ok9 and result7 then
+      return v33
+    end
+  end
+end
+
+local seen = {}
+local v34 = {}
+local v35 = { "near", "line", "scope" }
+
+local function getSilentSnipe()
+  return adonisSFA.SilentSnipe and v35[adonisSFA.mode] or "scope"
+end
+
+local function f23()
+  return getGetAttribute("CutsceneQuiet") ~= nil
+end
+
+local function f24(scopeZone)
+  local scopeFacing = scopeZone:GetAttribute("ScopeFacing")
+  return typeof(scopeFacing) == "Vector3" and scopeFacing.Z or scopeZone.CFrame.LookVector.Z
+end
+
+local function getLowest()
+  local scopeZone2 = f15("ScopeZone")
+  local stages = workspace:FindFirstChild("Stages")
+
+  if not scopeZone2 or not stages then
+    return nil
+  end
+
+  local lowest = scopeZone2.Position.Z
+    + f24(scopeZone2) * (math.max(f11("ScopeZoom") - 1, 0) * 20 + 100)
+
+  local list3 = {}
+  local highest = 0
+
+  for _, value5 in ipairs(stages:GetChildren()) do
+    local startZ = value5:GetAttribute("StartZ")
+    local endZ = value5:GetAttribute("EndZ")
+
+    if type(startZ) == "number" and type(endZ) == "number"
+      and value5:GetAttribute("Fogged") ~= true then
+      list3[#list3 + 1] = {
+        name = value5.Name,
+        i = tonumber(string.match(value5.Name, "^Stage(%d+)$")),
+        from = math.min(startZ, endZ),
+        to = math.max(startZ, endZ),
+      }
+
+      highest = math.max(highest, startZ, endZ)
+    end
+  end
+
+  if highest > 0 then
+    lowest = math.min(lowest, highest)
+  end
+
+  local v36
+
+  for _, value6 in ipairs(list3) do
+    if lowest - v2.RangeMargin > value6.from + v2.LaneOffset
+      and (not v36 or value6.from > v36.from) then
+      v36 = value6
+    end
+  end
+
+  return lowest, v36
+end
+
+local function f25(p29)
+  local eggs = v28.Eggs
+
+  if not eggs then
+    return 0, "?", 0
+  end
+
+  local ok10, tierOf = pcall(eggs.tierOf, p29)
+
+  if not ok10 then
+    return 0, "?", 0
+  end
+
+  local ok11, petCash = pcall(eggs.petCash, p29)
+  return eggs.TierRank and eggs.TierRank[tierOf] or 0, tostring(tierOf), ok11 and tonumber(petCash) or 0
+end
+
+local v37
+local v38
+
+local function f26()
+  local dailyQuests = getGetAttribute("DailyQuests")
+
+  if type(dailyQuests) ~= "string" or dailyQuests == "" then
+    return nil
+  end
+
+  if dailyQuests ~= v37 then
+    v38 = nil
+    v37 = dailyQuests
+    local ok12, result8 = pcall(function() return httpService:JSONDecode(dailyQuests) end)
+
+    if ok12 and type(result8) == "table" and type(result8.Slots) == "table" then
+      v38 = result8
+    end
+
+    f4("Quest: %s", string.sub(dailyQuests, 1, 900))
+  end
+
+  return v38
+end
+
+local function f27(p30)
+  return (tonumber(p30.Got) or 0) >= (tonumber(p30.Goal) or math.huge)
+end
+
+local function f28()
+  local stages2 = workspace:FindFirstChild("Stages")
+  local list4 = {}
+  local v39 = ipairs
+
+  for _, v40 in v39(stages2 and stages2:GetChildren() or {}) do
+    local startZ2 = v40:GetAttribute("StartZ")
+    local endZ2 = v40:GetAttribute("EndZ")
+
+    if type(startZ2) == "number" and type(endZ2) == "number" then
+      list4[#list4 + 1] = {
+        name = v40:GetAttribute("StageName"),
+        i = tonumber(v40:GetAttribute("StageIndex")) or 0,
+        from = startZ2,
+        to = endZ2,
+      }
+    end
+  end
+
+  return list4
+end
+
+local function f29(all, key7, z)
+  if all.Id == "Target" then
+    return key7 == all.Animal
+  elseif all.Id == "Index" then
+    if not all.names[key7] then
+      return false
+    end
+
+    local any = all.any or all.mystery[key7] or z >= all.stage.from and z < all.stage.to
+    return any
+  elseif all.Id == "Kinds" then
+    local v41 = ipairs
+
+    for _, v42 in v41(type(all.Seen) == "table" and all.Seen or {}) do
+      if v42 == key7 then
+        return false
+      end
+    end
+
+    local i2
+    local i3
+
+    for _, value7 in ipairs(f28()) do
+      if value7.name == all.Stage then
+        i2 = value7.i
+      end
+
+      if z >= value7.from and z < value7.to then
+        i3 = value7.i
+      end
+    end
+
+    return i2 ~= nil and i3 ~= nil and i3 >= i2
+  end
+
+  if all.Id == "Tier" then
+    local eggs2 = v28.Eggs
+
+    local tierRank = eggs2
+    tierRank = eggs2 and eggs2.TierRank and eggs2.TierRank[all.Tier]
+
+    return tierRank ~= nil and f25(key7) >= tierRank
+  end
+
+  return true
+end
+
+local v43 = { Target = 1, Kinds = 2, Tier = 3 }
+
+local v44 = {
+  Target = 1,
+  Kinds = 2,
+  Tier = 3,
+  Train = 4,
+  Snipe = 5,
+  Silver = 5,
+  Gold = 5,
+  Large = 5,
+  Huge = 5,
+  BigMutated = 5,
+}
+
+local function f30(p31)
+  local autoQuest = adonisSFA.AutoQuest and f11("ReachStage") >= 5 and f26()
+
+  if not autoQuest then
+    return nil
+  end
+
+  local v45
+  local v46
+
+  for _, value8 in pairs(autoQuest.Slots) do
+    local v47 = type(value8) == "table" and not f27(value8)
+      and (not p31 or value8.Id == "Train") and v44[value8.Id]
+
+    if v47 and (not v46 or v47 < v46) then
+      v46 = v47
+      v45 = value8
+    end
+  end
+
+  return v45
+end
+
+local v48 = {}
+local seen2 = {}
+local v49
+local v50
+local v51
+local v52
+
+local function f31()
+  local animalIndex = v28.AnimalIndex
+
+  if not adonisSFA.AutoCollectIndex or not animalIndex then
+    return nil
+  end
+
+  local lowest2 = getLowest()
+  local v53 = tostring(getGetAttribute(animalIndex.Attribute or "UnlockedAnimals") or "")
+  local v54 = v50
+  local v55 = v54
+
+  if v54 then
+    local v56 = v53 == v51 and lowest2 == v52 and os.clock() - v50 < 5
+    v55 = v56
+  end
+
+  if v55 then
+    return v49
+  end
+
+  local now3 = os.clock()
+  v49 = nil
+  v52 = lowest2
+  v51 = v53
+  v50 = now3
+
+  if not lowest2 then
+    return nil
+  end
+
+  local seen3 = {}
+
+  for match in string.gmatch(v53, "[^,]+") do
+    seen3[match] = true
+  end
+
+  local v57 = {}
+
+  for _, value9 in ipairs(f28()) do
+    if value9.name then
+      v57[value9.name] = value9
+    end
+  end
+
+  local ok13, stages3 = pcall(animalIndex.stages)
+
+  if not ok13 or type(stages3) ~= "table" then
+    if not adonisSFA.indexErr then
+      adonisSFA.indexErr = true
+      f4("Collect Index: không đọc được danh sách (%s)", tostring(stages3))
+    end
+
+    return nil
+  end
+
+  local v58 = 0
+  local v59
+  local mystery = {}
+  local names = {}
+
+  for _, value10 in pairs(stages3) do
+    local v60 = v57[value10.Name]
+    local v61 = value10.Name == (animalIndex.MysteryTier or "Mystery")
+
+    local v62 = type(value10.Animals) == "table"
+      and (v61 or v60 and lowest2 - v2.RangeMargin > v60.from + v2.LaneOffset)
+
+    if v62 then
+      local count2 = 0
+
+      for _, value11 in pairs(value10.Animals) do
+        local name = value11.name
+
+        if name and not seen3[name] and not seen2[name] then
+          names[name] = true
+
+          if v61 then
+            mystery[name] = true
+          end
+
+          count2 = count2 + 1
+        end
+      end
+
+      if not v61 and count2 > 0 then
+        if not v59 or v60.i < v59.i then
+          v58 = count2
+          v59 = v60
+        end
+      end
+    end
+  end
+
+  if v59 then
+    v49 = {
+      Id = "Index",
+      stage = v59,
+      names = names,
+      mystery = mystery,
+      left = v58,
+      all = {
+        Id = "Index",
+        any = true,
+        names = names,
+        mystery = mystery,
+      },
+    }
+
+    if adonisSFA.indexStage ~= v59.i or adonisSFA.indexLeft ~= v58 then
+      local i4 = v59.i
+
+      adonisSFA.indexLeft = v58
+      adonisSFA.indexStage = i4
+
+      local list5 = {}
+
+      for _, value12 in pairs(stages3) do
+        if value12.Name == v59.name then
+          for _, value13 in pairs(value12.Animals) do
+            if names[value13.name] then
+              list5[#list5 + 1] = value13.name
+            end
+          end
+        end
+      end
+
+      local v63 = ", "
+
+      adonisSFA.indexNames = table.concat(list5, v63)
+      adonisSFA.indexWaitLog = nil
+      adonisSFA.indexWait = nil
+
+      f4(
+        "Collect Index: map %s còn thiếu %d: %s", tostring(v59.name), v58,
+        table.concat(list5, ", ")
+      )
+    end
+  elseif adonisSFA.indexStage then
+    adonisSFA.indexLeft = nil
+    adonisSFA.indexStage = nil
+    f4("Collect Index: đã đủ mọi map trong tầm (edge=%.0f)", lowest2)
+  end
+
+  return v49
+end
+
+local function f32(key8)
+  if not adonisSFA.AutoCollectIndex then
+    return
+  end
+
+  v48[key8] = (v48[key8] or 0) + 1
+
+  task.spawn(function()
+    task.wait(4)
+    local v64 = "," .. tostring(getGetAttribute("UnlockedAnimals") or "") .. ","
+    local v65 = string.find(v64, "," .. key8 .. ",", 1, true)
+
+    if v65 then
+      v48[key8] = nil
+    elseif v48[key8] and v48[key8] >= 2 then
+      seen2[key8] = true
+      v50 = nil
+      f4("Collect Index: bắt %s 2 lần mà Index không nhận, bỏ qua", key8)
+    end
+  end)
+end
+
+local function f33()
+  local v66 = f26()
+
+  if not v66 or f11("ReachStage") < 5 then
+    return
+  end
+
+  local count3 = 0
+
+  for _, value14 in pairs(v66.Slots) do
+    if type(value14) == "table" and f27(value14) then
+      count3 = count3 + 1
+    end
+  end
+
+  local v67 = tonumber(v66.Claimed) or 0
+
+  if v67 < count3 then
+    f13("Bounty", "Reward", v67 + 1)
+
+    local v68 = f14(function()
+      local v69 = f26()
+      return v69 and (tonumber(v69.Claimed) or 0) > v67
+    end, 3)
+
+    f4("Nhận thưởng quest %d: %s", v67 + 1, v68 and "OK" or "KHÔNG đổi")
+
+    if v68 then
+      f6("Daily Quest", "reward " .. v67 + 1 .. " claimed")
+    end
+
+    return v68
+  end
+
+  local v70
+
+  if adonisSFA.AutoReroll and v66.FreeRoll == true then
+    for _, value15 in ipairs({ "Gold", "Huge", "Large", "BigMutated", "Silver" }) do
+      for key9, value16 in pairs(v66.Slots) do
+        if type(value16) == "table" and value16.Id == value15
+          and (tonumber(value16.Got) or 0) == 0 then
+          v70 = v37
+          f13("Bounty", "Reroll", tonumber(key9))
+
+          local v71 = f14(function()
+            f26()
+            return v37 ~= v70
+          end, 3)
+
+          f4("Đổi quest %s: %s", value15, v71 and "OK" or "KHÔNG đổi")
+          return v71
+        end
+      end
+    end
+  end
+
+  return true
+end
+
+local function f34()
+  local v72, want = getLowest()
+
+  if adonisSFA.want and os.clock() - adonisSFA.wantAt < 2 then
+    want = adonisSFA.want
+  end
+
+  return v72, want
+end
+
+local map2 = {}
+
+local function f35(p32)
+  if type(p32) == "table" and p32.Id and p32.Stage and p32.T0 and not seen[p32.Id] then
+    map2[p32.Id] = p32
+  end
+end
+
+local function getPosition(entry)
+  local v73 = workspace
+  local ok14, pose = pcall(v28.Herd.pose, entry, v73:GetServerTimeNow())
+  return ok14 and pose and pose.Position or nil
+end
+
+local function f36(p33)
+  local list6 = {}
+  local seen4 = {}
+
+  local function f37(key10)
+    if key10 and not seen4[key10] and #list6 < 6 then
+      seen4[key10] = true
+      list6[#list6 + 1] = key10
+    end
+  end
+
+  local list7 = f28()
+
+  local function f38(p34)
+    for _, value17 in ipairs(list7) do
+      if p34 >= value17.from and p34 < value17.to then
+        return value17.i
+      end
+    end
+  end
+
+  f37(f38(p33 - 0.01))
+  f37(f38(p33 - 100))
+
+  local currentCamera = workspace.CurrentCamera
+  local z2 = currentCamera and currentCamera.CFrame.Position.Z or 24
+  local list8 = {}
+
+  for _, value18 in ipairs(list7) do
+    local v74 = (value18.from + value18.to) / 2 - z2
+
+    if v74 > -120 and v74 < 450 then
+      list8[#list8 + 1] = { value18.i, math.abs(v74) }
+    end
+  end
+
+  table.sort(list8, function(p35, p36) return p35[2] < p36[2] end)
+
+  for _, value19 in ipairs(list8) do
+    f37(value19[1])
+  end
+
+  return list6
+end
+
+local function f39(p37)
+  local herdView = workspace:FindFirstChild("HerdView")
+  local v75 = ipairs
+
+  for _, v76 in v75(herdView and herdView:GetChildren() or {}) do
+    if v76:GetAttribute("HerdId") then
+      local ok15, result9 = pcall(function() return v76:GetPivot().Position end)
+
+      if ok15 and result9.Z >= p37.from and result9.Z < p37.to then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+local function f40(all2, p38)
+  local herdView2 = workspace:FindFirstChild("HerdView")
+  local v77, v78 = getLowest()
+
+  if not herdView2 or not v77 then
+    return nil, "no herd"
+  end
+
+  local count4 = 0
+  local seen5 = {}
+  local count5 = 0
+  local v79
+  local list9 = p38 and f28() or {}
+
+  local function f41(herdId, name2, p39, model, entry2)
+    local v80 = false
+    local i5 = 0
+
+    if all2 then
+      v80 = f29(all2, name2, p39.Z)
+    elseif p38 then
+      for _, value20 in ipairs(list9) do
+        if p39.Z >= value20.from and p39.Z < value20.to then
+          i5 = value20.i
+          v80 = true
+        end
+      end
+    else
+      v80 = v78 ~= nil and p39.Z >= v78.from and p39.Z < v78.to
+    end
+
+    local v81 = not v80 or math.abs(p39.X) > v2.EdgeX or p39.Z >= v77 - v2.RangeMargin
+
+    if v81 then
+      return
+    end
+
+    local v82, tier, cash = f25(name2)
+    local v83 = not v79 or i5 > v79.map
+
+    if v79 and i5 == v79.map then
+      v83 = v82 > v79.rank or v82 == v79.rank and cash > v79.cash
+    end
+
+    if v83 then
+      v79 = {
+        id = herdId,
+        model = model,
+        entry = entry2,
+        name = name2,
+        rank = v82,
+        tier = tier,
+        cash = cash,
+        pos = p39,
+        map = i5,
+      }
+    end
+  end
+
+  for _, value21 in ipairs(herdView2:GetChildren()) do
+    local herdId2 = value21:GetAttribute("HerdId")
+
+    if herdId2 then
+      seen5[herdId2] = true
+
+      if not seen[herdId2] and (v34[herdId2] or 0) <= os.clock() then
+        local ok16, result10 = pcall(function() return value21:GetPivot().Position end)
+
+        if ok16 then
+          count4 = count4 + 1
+          f41(herdId2, value21.Name, result10, value21)
+        end
+      end
+    end
+  end
+
+  if v28.Herd and getSilentSnipe() ~= "scope" then
+    for key11, value22 in pairs(map2) do
+      if not seen5[key11] and not seen[key11] and (v34[key11] or 0) <= os.clock() then
+        local position = getPosition(value22)
+
+        if position then
+          count5 = count5 + 1
+          local v84 = tostring
+          f41(key11, v84(value22.Name), position, nil, value22)
+        end
+      end
+    end
+  end
+
+  local v85 = v79
+  local format = string.format
+  local v86 = v77
+  return v85, format("seen %d+%d, edge=%.0f, map=%s", count4, count5, v86, v78 and v78.name or "?")
+end
+
+local function f42()
+  local hunt = getFindFirstChild("Hunt")
+  return hunt ~= nil and hunt.Enabled == true
+end
+
+local function f43(p40)
+  if not f42() then
+    return
+  end
+
+  if v28.Scope then
+    pcall(v28.Scope.exit)
+  end
+
+  if f14(function() return not f42() end, 0.3) or p40 then
+    return
+  end
+
+  local scopeZone3 = f15("ScopeZone")
+  local v87 = scopeZone3 and f17(scopeZone3)
+
+  if v87 then
+    f16(v87 - Vector3.new(0, 0, 20 * f24(scopeZone3)))
+    local v88 = f14(function() return not f42() end, 1.5)
+
+    if not adonisSFA.leashLog then
+      adonisSFA.leashLog = true
+      f4("Thoát scope bằng cách rời vạch: %s", v88 and "OK" or "KHÔNG")
+    end
+  end
+end
+
+local function f44()
+  if getGetAttribute("HeldPet") or getGetAttribute("HeldEgg") then
+    f13("EggAction", "Hold", nil)
+
+    f14(
+      function() return not getGetAttribute("HeldPet") and not getGetAttribute("HeldEgg") end, 2
+    )
+  end
+
+  local _, humanoid3, character3 = getHumanoidRootPart()
+
+  if not character3 then
+    return false
+  end
+
+  local function f45(instance)
+    local tool = instance:IsA("Tool")
+    local v89 = tool
+
+    if tool then
+      local v90 = "GunId"
+      v89 = instance:GetAttribute(v90) ~= nil
+    end
+
+    return v89
+  end
+
+  for _, value23 in ipairs(character3:GetChildren()) do
+    if f45(value23) then
+      return true
+    end
+  end
+
+  local backpack = localPlayer:FindFirstChild("Backpack")
+  local v91 = ipairs
+
+  for _, v92 in v91(backpack and backpack:GetChildren() or {}) do
+    if f45(v92) then
+      pcall(function() humanoid3:EquipTool(v92) end)
+      return true
+    end
+  end
+
+  return false
+end
+
+local function f46(scopeZone4)
+  local v93 = math.abs(scopeZone4.CFrame.LookVector.Z) * scopeZone4.Size.Z / 2
+    + math.abs(scopeZone4.CFrame.RightVector.Z) * scopeZone4.Size.X / 2
+
+  local v94 = f17(scopeZone4)
+  return v94 and v94 - Vector3.new(0, 0, f24(scopeZone4) * (v93 + 3))
+end
+
+local function f47()
+  if f42() and not f23() then
+    return true
+  end
+
+  local scopeZone5 = f15("ScopeZone")
+
+  if not scopeZone5 then
+    return false
+  end
+
+  for k = 1, 3 do
+    local v95 = f17(scopeZone5)
+
+    if v95 and adonisSFA.Running then
+      if getGetAttribute("OnScopeLine") then
+        f16(v95 - Vector3.new(0, 0, 20 * f24(scopeZone5)))
+        f14(function() return getGetAttribute("OnScopeLine") ~= true end, 2)
+        task.wait(0.3)
+      end
+
+      f16(v95)
+      local v96, v97 = f14(function() return f42() and not f23() end, 12)
+      f4("Vào ngắm: %s", v96 and string.format("OK %.1fs", v97) or "KHÔNG vào")
+
+      if v96 then
+        task.wait(0.1)
+        return f42()
+      end
+    else
+      task.wait(1)
+    end
+  end
+
+  return false
+end
+
+local function f48()
+  if not f18() then
+    return false
+  end
+
+  local scopeZone6 = f15("ScopeZone")
+  local humanoidRootPart4 = getHumanoidRootPart()
+
+  if not scopeZone6 or not humanoidRootPart4 then
+    return false
+  end
+
+  if not f44() and not adonisSFA.noGun then
+    adonisSFA.noGun = true
+    f4("Không thấy Tool có GunId trong nhân vật/Backpack")
+  end
+
+  local silentSnipe = getSilentSnipe()
+
+  if silentSnipe == "near" then
+    local v98 = f46(scopeZone6)
+
+    if not v98 then
+      return false
+    end
+
+    if f42() then
+      f43()
+    end
+
+    if (humanoidRootPart4.Position - v98).Magnitude > 2.5 then
+      f16(v98)
+      task.wait(0.35)
+      local humanoidRootPart5 = getHumanoidRootPart()
+
+      f4(
+        "Đứng sau vạch: lệch %.1f, line=%s",
+        humanoidRootPart5 and (humanoidRootPart5.Position - v98).Magnitude or -1,
+        tostring(getGetAttribute("OnScopeLine"))
+      )
+    end
+
+    return true
+  end
+
+  if silentSnipe == "line" then
+    if not adonisSFA.onLine or not getGetAttribute("OnScopeLine") then
+      if not f47() then
+        return false
+      end
+
+      f43(true)
+      adonisSFA.onLine = true
+    end
+
+    return true
+  end
+
+  return f47()
+end
+
+local list10 = {
+  { 1, 1.97 }, { 2, 3.75 }, { 3, 5.88 }, { 5, 7.89 }, { 10, 10.21 }, { 20, 12.45 },
+  { 30, 14.79 },
+}
+
+local function f49(p41, p42, p43, p44, p45, p46)
+  if p43 then
+    return 4
+  end
+
+  local v99 = type(p44) == "table" and #p44 or 0
+  local v100 = p45 and 2.4
+
+  local v101 = v100
+  v101 = v100 or v99 >= 1 and 1.97 + 0.2 * v99 or 1.01
+
+  local v102 = 0
+  local v103 = 0
+
+  for index, value24 in ipairs(list10) do
+    if value24[1] <= (tonumber(p41) or 1) + 0.001 then
+      v103 = index
+      v102 = value24[2]
+    end
+  end
+
+  local v104 = p46 or p42 == "Rainbow" or p42 == "Ruby" and v103 >= 4
+
+  if v104 then
+    v102 = 0
+  end
+
+  return math.min(12, math.max(4, 5.11 + v101 + v102 - 1.5))
+end
+
+local id
+
+local function getPosition2(model2)
+  local hitbox = model2:FindFirstChild("Hitbox")
+  return hitbox and hitbox.Position or model2:GetPivot().Position
+end
+
+local function f50()
+  local currentCamera2 = workspace.CurrentCamera
+  local herdView3 = workspace:FindFirstChild("HerdView")
+
+  if not herdView3 then
+    return false
+  end
+
+  local raycastParams = RaycastParams.new()
+  raycastParams.FilterType = Enum.RaycastFilterType.Include
+  raycastParams.FilterDescendantsInstances = { herdView3 }
+
+  local raycast = workspace:Raycast(
+    currentCamera2.CFrame.Position, currentCamera2.CFrame.LookVector * 4000, raycastParams
+  )
+
+  local model3 = raycast
+  model3 = raycast and raycast.Instance:FindFirstAncestorWhichIsA("Model")
+
+  while true do
+    local v105 = model3
+
+    if model3 then
+      local v106 = "HerdId"
+      v105 = model3:GetAttribute(v106) == nil
+    end
+
+    if v105 then
+      model3 = model3:FindFirstAncestorWhichIsA("Model")
+    else
+      break
+    end
+  end
+
+  return model3 ~= nil and model3:GetAttribute("HerdId") == id
+end
+
+local function f51(p47)
+  id = p47.id
+
+  local function f52()
+    return seen[p47.id] or f50()
+  end
+
+  if not f14(f52, 0.5, 0.02) then
+    v34[p47.id] = os.clock() + 0.8
+    f4("Ngắm hụt %s Z=%.0f, scope=%s", p47.name, p47.pos.Z, tostring(f42()))
+    return false
+  end
+
+  local hunt2 = getFindFirstChild("Hunt")
+
+  local findFirstChild2 = hunt2
+  findFirstChild2 = hunt2 and hunt2:FindFirstChild("Fire", true)
+
+  if not findFirstChild2 then
+    return false
+  end
+
+  adonisSFA.press = adonisSFA.press or 1
+  adonisSFA.shots = adonisSFA.shots + 1
+
+  local press = seen[p47.id] and adonisSFA.press or f22(findFirstChild2, adonisSFA.press, true)
+
+  local v107 = press
+  v107 = press and f14(function() return seen[p47.id] end, 0.6, 0.02)
+
+  local now4
+
+  if v107 then
+    adonisSFA.pressMiss = 0
+    adonisSFA.press = press
+
+    f14(f23, 1)
+    now4 = os.clock()
+
+    local v108, v109 = f14(function()
+      if f23() or f42() then
+        now4 = os.clock()
+      end
+
+      return os.clock() - now4 > 0.6 and getGetAttribute("HeldPet") ~= nil
+        or os.clock() - now4 > 2.5
+    end, 60)
+
+    f4("Cinema + về farm: %.1fs", v108 and v109 or -1)
+  elseif not press or os.clock() - adonisSFA.lastKill > v2.MaxLock then
+    adonisSFA.pressMiss = (adonisSFA.pressMiss or 0) + 1
+
+    if adonisSFA.pressMiss % 3 == 0 then
+      local v110 = adonisSFA
+      v110.press = (press or adonisSFA.press) % #v32 + 1
+    end
+  end
+
+  return v107
+end
+
+local function f53(p48)
+  adonisSFA.shots = adonisSFA.shots + 1
+
+  f13("ShotFx", p48.model and getPosition2(p48.model)
+    or (getPosition(p48.entry) or p48.pos) + Vector3.new(0, 2, 0))
+
+  f13("HerdShoot", p48.id)
+
+  return (f14(function() return seen[p48.id] end, v2.ShotWait, 0.02))
+end
+
+local function f54()
+  return adonisSFA.bagCap ~= nil and #adonisSFA.pets >= adonisSFA.bagCap
+end
+
+local function f55(p49)
+  adonisSFA.wantAt = os.clock()
+  adonisSFA.want = nil
+
+  if p49 and p49.Id == "Index" then
+    adonisSFA.want = p49.stage
+  elseif p49 and p49.Id == "Target" then
+    for _, value25 in ipairs(f28()) do
+      if value25.name == p49.Stage then
+        adonisSFA.want = value25
+      end
+    end
+  end
+
+  adonisSFA.sniping = os.clock()
+
+  if f54() then
+    adonisSFA.status = "Bag full"
+    task.wait(0.5)
+    return
+  end
+
+  local v111 = adonisSFA.readyAt - os.clock()
+
+  if getSilentSnipe() == "scope" and not f42() and v111 > v2.ScopeEarly then
+    adonisSFA.status = string.format("Reload %.0fs", math.ceil(v111))
+    task.wait(0.1)
+    return
+  end
+
+  if not f48() then
+    adonisSFA.status = "Going to line"
+    task.wait(0.5)
+    return
+  end
+
+  local v112 = adonisSFA.readyAt - os.clock()
+
+  if v112 > 0 then
+    adonisSFA.status = string.format("Reload %.0fs", math.ceil(v112))
+
+    if getSilentSnipe() == "scope" then
+      local v113 = f40(p49) or not (p49 and p49.Id == "Index") and f40() or nil
+      id = v113 and v113.id
+    end
+
+    task.wait(math.min(v112, 0.1))
+    return
+  end
+
+  local v114, v115 = f40(p49)
+
+  if p49 and not v114 then
+    local v116 = adonisSFA
+    v116.questSince = adonisSFA.questSince or os.clock()
+
+    if os.clock() - adonisSFA.questSince >= v2.QuestWait then
+      if p49.Id == "Index" then
+        v114 = f40(p49.all)
+      else
+        v114 = f40() or f40(nil, true)
+      end
+    end
+  end
+
+  local v117 = v114 and not (p49 and p49.Id == "Index" and v114.map == nil)
+
+  if v117 then
+    adonisSFA.questSince = nil
+  end
+
+  if v114 and not p49 then
+    adonisSFA.noneSince = nil
+  end
+
+  if not v114 and not p49 then
+    local v118 = adonisSFA
+    v118.noneSince = adonisSFA.noneSince or os.clock()
+
+    if os.clock() - adonisSFA.noneSince >= v2.LowerWait then
+      v114 = f40(nil, true)
+
+      if v114 and os.clock() - (adonisSFA.lowAt or -99) > 60 then
+        adonisSFA.lowAt = os.clock()
+        f4("Map xa nhất không có thú (%s): bắn tạm Z=%.0f", v115, v114.pos.Z)
+      end
+    end
+  end
+
+  if not v114 then
+    local v119 = adonisSFA
+
+    v119.status = p49
+        and (p49.Id == "Index" and "Index " .. tostring(p49.stage.name) or "Wait quest animal")
+      or "Waiting target"
+
+    if not (p49 and p49.Id == "Index") and os.clock() - (adonisSFA.whyAt or -99) > 15 then
+      adonisSFA.whyAt = os.clock()
+      f4("Chưa có mục tiêu: %s", v115)
+    end
+
+    task.wait(0.1)
+    return
+  end
+
+  local v120 = adonisSFA
+  v120.status = (p49 and (p49.Id == "Index" and "Index " or "Quest ") or "Snipe ") .. v114.name
+
+  local silentSnipe2 = getSilentSnipe()
+  local now5 = os.clock()
+  local lastKill = adonisSFA.lastKill
+  local v121 = now5 - lastKill
+  local v122
+
+  if silentSnipe2 == "scope" then
+    v122 = f51(v114)
+  else
+    v122 = f53(v114)
+  end
+
+  if v122 then
+    adonisSFA.fullMiss = 0
+    adonisSFA.miss = 0
+
+    if adonisSFA.bagCap and #adonisSFA.pets >= adonisSFA.bagCap then
+      f4("Túi %d con vẫn bắt được: không phải túi đầy", #adonisSFA.pets)
+      adonisSFA.bagCap = nil
+    end
+
+    local v123 = { f40() }
+
+    f4(
+      "BẮN OK [%s] %s [%s] cash=%s Z=%.0f | %.2fs sau kill trước | %s", silentSnipe2,
+      v114.name, v114.tier, getText2(v114.cash), v114.pos.Z, v121, v123[2]
+    )
+
+    adonisSFA.sniped = (adonisSFA.sniped or 0) + 1
+    return
+  end
+
+  if silentSnipe2 ~= "scope" then
+    if v121 > v2.MaxLock then
+      v34[v114.id] = os.clock() + 0.8
+
+      if #adonisSFA.pets >= v2.BagProbe then
+        adonisSFA.fullMiss = (adonisSFA.fullMiss or 0) + 1
+
+        f4(
+          "Không phản hồi [%s] %s, túi %d con (%d/%d)", silentSnipe2, v114.name,
+          #adonisSFA.pets, adonisSFA.fullMiss, v2.FullMisses
+        )
+
+        if adonisSFA.fullMiss >= v2.FullMisses then
+          adonisSFA.bagCap = #adonisSFA.pets
+          adonisSFA.fullMiss = 0
+          f4("Coi là túi đầy ở %d con", adonisSFA.bagCap)
+        end
+
+        task.wait(0.3)
+        return
+      end
+
+      adonisSFA.miss = adonisSFA.miss + 1
+
+      f4(
+        "Không phản hồi [%s] %s Z=%.0f X=%.0f, %.1fs sau kill (%d/%d)", silentSnipe2,
+        v114.name, v114.pos.Z, v114.pos.X, v121, adonisSFA.miss, v2.ModeMisses
+      )
+
+      if adonisSFA.miss >= v2.ModeMisses then
+        v34 = {}
+
+        adonisSFA.onLine = false
+        adonisSFA.miss = 0
+        adonisSFA.mode = adonisSFA.mode + 1
+
+        f4("ĐỔI CÁCH BẮN: %s -> %s", silentSnipe2, v35[adonisSFA.mode])
+        f6("Silent Snipe", "switched to " .. v35[adonisSFA.mode] .. " mode")
+      end
+    end
+
+    task.wait(math.max(v2.RetryGap - v2.ShotWait, 0.05))
+  end
+end
+
+local function f56()
+  if getGetAttribute("AfkTraining") then
+    adonisSFA.status = "Training"
+    task.wait(0.2)
+    return
+  end
+
+  adonisSFA.status = "Going to target"
+  adonisSFA.onLine = false
+
+  f43()
+  local afkStations = workspace:FindFirstChild("AfkStations")
+
+  local findFirstChild3 = afkStations
+  findFirstChild3 = afkStations and afkStations:FindFirstChild(getText(localPlayer.UserId))
+
+  local zone = findFirstChild3
+  zone = findFirstChild3 and findFirstChild3:FindFirstChild("Zone")
+
+  local humanoidRootPart6, humanoid4 = getHumanoidRootPart()
+
+  if zone and humanoidRootPart6 then
+    f16(zone:GetPivot().Position
+      + Vector3.new(0, humanoid4.HipHeight + humanoidRootPart6.Size.Y / 2, 0))
+
+    local v124 = f14(function() return getGetAttribute("AfkTraining") end, 4)
+
+    if not v124 then
+      local scopeZone7 = f15("ScopeZone")
+      local v125 = scopeZone7 and f46(scopeZone7)
+
+      if v125 then
+        f16(v125)
+        task.wait(0.7)
+
+        f16(zone:GetPivot().Position
+          + Vector3.new(0, humanoid4.HipHeight + humanoidRootPart6.Size.Y / 2, 0))
+
+        v124 = f14(function() return getGetAttribute("AfkTraining") end, 3)
+      end
+
+      f4("Vào tập sau khi ra vào lại: %s", v124 and "OK" or "KHÔNG")
+    else
+      f4("Vào tập: OK")
+    end
+
+    adonisSFA.trained = v124
+  end
+
+  task.wait(0.2)
+end
+
+local seen6 = {}
+
+local list11 = {
+  { 2, 30 }, { 3, 2000 }, { 4, 25000 }, { 5, 300000 }, { 6, 1500000 }, { 7, 20000000 },
+  { 8, 300000000 }, { 9, 3000000000 }, { 10, 40000000000 }, { 11, 500000000000 },
+  { 12, 6000000000000 }, { 13, 75000000000000 }, { 14, 750000000000000 },
+  { 15, 6000000000000000 }, { 16, 40000000000000000 }, { 17, 300000000000000000 },
+  { 18, 1500000000000000000 }, { 19, 6000000000000000000 }, { 20, 20000000000000000000 },
+  { 24, 300000000000000000000 },
+}
+
+local v126 = {
+  1, 1500, 5000, 15000, 60000, 250000, 1000000, 4000000, 15000000, 60000000, 250000000,
+  1000000000, 4000000000, 15000000000, 60000000000, 250000000000, 1000000000000, 3000000000000,
+  10000000000000, 50000000000000, 200000000000000, 1000000000000000, 4000000000000000,
+  15000000000000000, 50000000000000000, 200000000000000000, 750000000000000000,
+  2500000000000000000, 7500000000000000000, 25000000000000000000, 100000000000000000000,
+  400000000000000000000,
+}
+
+local v127 = {
+  [2] = 20000,
+  [3] = 40000000,
+  [4] = 50000000000,
+  [5] = 30000000000000,
+  [6] = 10000000000000000,
+}
+
+local v128 = {}
+
+local function f57(key12, p50, p51, fn)
+  if os.clock() < (v128[key12] or 0) then
+    return false
+  end
+
+  local getAttribute2 = getGetAttribute(p51)
+  fn()
+  local v129 = f14(function() return getGetAttribute(p51) ~= getAttribute2 end, 2.5)
+
+  f4(
+    "%s: %s %s -> %s", p50, v129 and "OK" or "KHÔNG đổi", tostring(getAttribute2),
+    tostring(getGetAttribute(p51))
+  )
+
+  v128[key12] = os.clock() + (v129 and 0.5 or 30)
+
+  if v129 then
+    f6(p50, "done")
+  end
+
+  return v129
+end
+
+local function f58()
+  local v130 = 0
+  local v131 = {}
+
+  for match2 in string.gmatch(tostring(getGetAttribute("OwnedGuns") or ""), "%d+") do
+    v131[tonumber(match2)] = true
+  end
+
+  for index2, value26 in ipairs(list11) do
+    if v131[value26[1]] then
+      v130 = index2
+    end
+  end
+
+  local v132 = list11[v130 + 1]
+  return v132, list11[v130] and list11[v130][1]
+end
+
+local function f59()
+  local ownedGuns = adonisSFA.AutoBuyGun and getGetAttribute("OwnedGuns")
+  local v133, v134
+
+  if ownedGuns then
+    local v135
+    v135, v134 = f58()
+    v133 = v135
+  end
+
+  local v136 = v133 and f11("Money") >= v133[2] and os.clock() >= (v128.gun or 0)
+  local v137 = not v136
+  local v138 = v137
+
+  if v137 then
+    local v139 = v134
+
+    if v134 then
+      local v140 = f11("GunId") > 0 and f11("GunId") ~= v134
+        and os.clock() >= (v128.equipGun or 0)
+
+      v139 = v140
+    end
+
+    v138 = v139
+  end
+
+  local gunShopPad = (v136 or v138) and f15("GunShopPad")
+
+  if gunShopPad and f18() then
+    adonisSFA.status = v136 and "Buying gun" or "Equipping gun"
+    adonisSFA.onLine = false
+
+    f43()
+    local v141 = f17(gunShopPad)
+
+    if v141 and f16(v141) then
+      task.wait(0.5)
+
+      if v136 then
+        f57("gun", "Buy Gun " .. v133[1], "OwnedGuns", function() f13("GunShopBuy", v133[1]) end)
+      else
+        f57("equipGun", "Equip Gun " .. v134, "GunId", function() f13("GunShopEquip", v134) end)
+      end
+
+      f16(v141 + Vector3.new(0, 0, -12))
+      task.wait(0.2)
+      return true
+    end
+  end
+
+  local autoUpTarget = adonisSFA.AutoUpTarget and v126[f11("AfkTargetLevel") + 1]
+
+  if autoUpTarget and f11("Money") >= autoUpTarget then
+    f57("target", "Upgrade Target", "AfkTargetLevel", function() f13("AfkUpgrade") end)
+  end
+
+  local autoUpFarm = adonisSFA.AutoUpFarm and v127[math.max(f11("FarmLevel"), 1) + 1]
+
+  if autoUpFarm and f11("Money") >= autoUpFarm then
+    f57("farm", "Upgrade Farm", "FarmLevel", function() f13("FarmUpgrade") end)
+  end
+end
+
+local function f60()
+  local petIncome = f11("PetIncome")
+  f13("EggAction", "EquipBest")
+  f14(function() return f11("PetIncome") ~= petIncome end, 1.5)
+  f4("EquipBest: income %s -> %s", getText2(petIncome), getText2(f11("PetIncome")))
+end
+
+local function f61(p52)
+  local list12 = {}
+
+  for _, value27 in ipairs(adonisSFA.pets) do
+    if value27.Id and not value27.Equipped and not value27.NoSell then
+      local v142 = tonumber(value27.Cash)
+
+      if not p52 or v142 and v142 < p52 then
+        list12[#list12 + 1] = value27
+      end
+    end
+  end
+
+  return list12
+end
+
+local function f62(p53, p54)
+  for _, value28 in ipairs(f61(p54)) do
+    if value28.Id == p53 then
+      return true
+    end
+  end
+
+  return false
+end
+
+local function f63(p55)
+  local list13 = f61(p55)
+
+  if #list13 == 0 then
+    return 0
+  end
+
+  if f62(getGetAttribute("HeldPet"), p55) then
+    f13("EggAction", "Hold", nil)
+    f14(function() return not getGetAttribute("HeldPet") end, 2)
+  end
+
+  local v143 = {}
+
+  for _, value29 in ipairs(list13) do
+    v143[value29.Id] = true
+  end
+
+  local function f64()
+    local list14 = {}
+
+    for _, value30 in ipairs(f61(p55)) do
+      if v143[value30.Id] then
+        list14[#list14 + 1] = value30
+      end
+    end
+
+    return list14
+  end
+
+  for m = 1, 3 do
+    local list15 = f64()
+
+    if #list15 == 0 or not adonisSFA.Running then
+      break
+    end
+
+    for _, value31 in ipairs(list15) do
+      if adonisSFA.Running and f62(value31.Id, p55) then
+        f13("EggAction", "Sell", value31.Id)
+        task.wait(0.1)
+      end
+    end
+
+    f14(function() return #f64() == 0 end, 1.5)
+  end
+
+  local list16 = f64()
+  local v144 = {}
+  local count6 = 0
+  local count7 = 0
+  local count8 = 0
+
+  for _, value32 in ipairs(list16) do
+    v144[value32.Id] = true
+  end
+
+  for _, value33 in ipairs(list13) do
+    if not v144[value33.Id] then
+      count6 = count6 + 1
+    end
+  end
+
+  for _, value34 in ipairs(adonisSFA.pets) do
+    if value34.Equipped then
+      count7 = count7 + 1
+    elseif value34.NoSell then
+      count8 = count8 + 1
+    end
+  end
+
+  local v145 = p55 and " dưới " .. getText2(p55) .. "/s" or " hết"
+  local v146 = #list13
+  local v147 = #adonisSFA.pets
+
+  f4(
+    "Bán%s: %d/%d con, túi còn %d (equip %d, NoSell %d), chưa bán được: %s", v145,
+    count6, v146, v147, count7, count8, list16[1] and tostring(list16[1].Animal) or "không"
+  )
+
+  f6("Sell", count6 .. " animals sold")
+  return count6
+end
+
+local function f65(p56)
+  if adonisSFA.selling then
+    return 0
+  end
+
+  adonisSFA.selling = true
+  local ok17, result11 = pcall(f63, p56)
+  adonisSFA.selling = false
+
+  if not ok17 then
+    f4("Sell LỖI: %s", tostring(result11))
+  end
+
+  return ok17 and result11 or 0
+end
+
+local function f66()
+  if adonisSFA.newPet and adonisSFA.AutoEquipBest then
+    return
+  end
+
+  local v148 = f54() and os.clock() >= (v128.sellFull or 0)
+
+  local function f67(key13, p57, p58, sellIncome)
+    if not p57 then
+      v128[key13] = nil
+      return
+    end
+
+    if not v148 and os.clock() < (v128[key13] or 0) then
+      return
+    end
+
+    v128[key13] = os.clock() + math.max(tonumber(p58) or 60, 5)
+
+    if v148 then
+      v128.sellFull = os.clock() + 15
+    end
+
+    local v149 = #f61(sellIncome)
+
+    if v149 > 0 and f65(sellIncome) < v149 then
+      v128[key13] = math.min(v128[key13], os.clock() + 8)
+    end
+  end
+
+  f67("sellAll", adonisSFA.AutoSellAll, adonisSFA.SellAllEvery, nil)
+
+  f67(
+    "sellIncome", adonisSFA.AutoSellIncome and adonisSFA.SellIncome > 0,
+    adonisSFA.SellIncomeEvery, adonisSFA.SellIncome
+  )
+end
+
+local function f68()
+  local animalIndex2 = v28.AnimalIndex
+
+  if not animalIndex2 then
+    return
+  end
+
+  local ok18, claimable = pcall(animalIndex2.claimable, localPlayer)
+
+  if not ok18 or type(claimable) ~= "table" then
+    return
+  end
+
+  for key14 in pairs(claimable) do
+    f13("ClaimTrail", key14)
+    f4("ClaimTrail %s", tostring(key14))
+    task.wait(0.3)
+  end
+end
+
+local v150 = {}
+
+local function f69(key15, p59)
+  if os.clock() - (v150[key15] or -1000000000) < p59 then
+    return false
+  end
+
+  v150[key15] = os.clock()
+  return true
+end
+
+local function f70()
+  if adonisSFA.working then
+    adonisSFA.onLine = false
+    adonisSFA.working = false
+
+    f43()
+    f18()
+    f4("Dừng | %s", getText3())
+  end
+
+  adonisSFA.status = "Idle"
+  task.wait(0.2)
+end
+
+local function f71(p60)
+  local lowest3 = getLowest()
+
+  if not lowest3 then
+    return false
+  end
+
+  local function f72(name3, z3)
+    return z3 < lowest3 - v2.RangeMargin and f29(p60.all, name3, z3)
+  end
+
+  local herdView4 = workspace:FindFirstChild("HerdView")
+  local v151 = ipairs
+
+  for _, v152 in v151(herdView4 and herdView4:GetChildren() or {}) do
+    local herdId3 = v152:GetAttribute("HerdId")
+
+    if herdId3 and not seen[herdId3] and p60.names[v152.Name] then
+      local ok19, result12 = pcall(function() return v152:GetPivot().Position end)
+
+      if ok19 and f72(v152.Name, result12.Z) then
+        return true
+      end
+    end
+  end
+
+  if v28.Herd then
+    for key16, value35 in pairs(map2) do
+      if not seen[key16] and p60.names[tostring(value35.Name)] then
+        local position2 = getPosition(value35)
+
+        if position2 and f72(tostring(value35.Name), position2.Z) then
+          return true
+        end
+      end
+    end
+  end
+
+  return false
+end
+
+local function f73(p61, p62)
+  if adonisSFA.job ~= p61 then
+    adonisSFA.job = p61
+
+    f4(
+      "Việc: %s (%s) | túi %d con, cap=%s, mode=%s, snipe=%s cycle=%s train=%s quest=%s index=%s",
+      p61, p62, #adonisSFA.pets, tostring(adonisSFA.bagCap), getSilentSnipe(),
+      tostring(adonisSFA.AutoSnipe), tostring(adonisSFA.AutoCycle),
+      tostring(adonisSFA.AutoTrain), tostring(adonisSFA.AutoQuest),
+      tostring(adonisSFA.AutoCollectIndex)
+    )
+  end
+end
+
+local function f74()
+  if not adonisSFA.AutoCollectIndex or not v49 then
+    adonisSFA.waitText = nil
+  end
+
+  if f23() and getSilentSnipe() ~= "scope" then
+    task.wait(0.1)
+    return
+  end
+
+  if f59() then
+    return
+  end
+
+  local v153 = f54()
+
+  if v153 ~= (adonisSFA.bagFull == true) then
+    adonisSFA.bagFull = v153
+
+    if v153 then
+      f4(
+        "Túi đầy %d con (Sell All %s, Sell Income %s): ngừng bắn, %s", #adonisSFA.pets,
+        adonisSFA.AutoSellAll and "bật" or "tắt",
+        adonisSFA.AutoSellIncome and "bật" or "tắt", "tập trong lúc chờ"
+      )
+    else
+      f4("Túi có chỗ lại: %d con", #adonisSFA.pets)
+    end
+  end
+
+  if v153 then
+    adonisSFA.waitText = "Bag full"
+  elseif adonisSFA.waitText == "Bag full" then
+    adonisSFA.waitText = nil
+  end
+
+  local v154 = f30(v153)
+
+  if v154 then
+    adonisSFA.cycle = nil
+    adonisSFA.working = true
+
+    if adonisSFA.questId ~= v154.Id then
+      local id2 = v154.Id
+
+      adonisSFA.questSince = nil
+      adonisSFA.questId = id2
+
+      f4("Làm quest %s %s/%s", tostring(v154.Id), tostring(v154.Got), tostring(v154.Goal))
+    end
+
+    f73("quest " .. tostring(v154.Id), v154.Id == "Train" and "tập" or "bắn")
+
+    if v154.Id == "Train" then
+      f56()
+    else
+      f55(v43[v154.Id] and v154 or nil)
+    end
+
+    return
+  end
+
+  if adonisSFA.questId then
+    adonisSFA.questSince = nil
+    adonisSFA.questId = nil
+  end
+
+  if v153
+    and (adonisSFA.AutoCycle or adonisSFA.AutoTrain or adonisSFA.AutoSnipe
+      or adonisSFA.AutoCollectIndex or f30()) then
+    adonisSFA.working = true
+    f73("tập", "túi đầy")
+    f56()
+    return
+  end
+
+  local v155 = f31()
+
+  if v155 then
+    adonisSFA.cycle = nil
+    adonisSFA.working = true
+
+    if f71(v155) then
+      adonisSFA.indexSeen = os.clock()
+    end
+
+    local indexSeen = adonisSFA.indexSeen
+
+    local v156 = indexSeen
+    v156 = indexSeen and os.clock() - adonisSFA.indexSeen < 2
+
+    if v156 then
+      adonisSFA.indexWait = nil
+    else
+      adonisSFA.indexWait = adonisSFA.indexWait or os.clock()
+    end
+
+    local indexWait = adonisSFA.indexWait and os.clock() - adonisSFA.indexWait or 0
+
+    if indexWait > 0 and os.clock() - (adonisSFA.indexWaitLog or -99) > 60 then
+      adonisSFA.indexWaitLog = os.clock()
+
+      f4(
+        "Collect Index: đang chờ %s (map %s) xuất hiện, đã chờ %.0fs",
+        tostring(adonisSFA.indexNames), tostring(v155.stage.name), indexWait
+      )
+    end
+
+    if not v156 and (adonisSFA.AutoCycle or adonisSFA.AutoTrain) and getSilentSnipe() ~= "scope" then
+      local stage = v155.stage
+      local now6 = os.clock()
+      local clock = os.clock
+      local sniping = clock()
+
+      adonisSFA.questSince = nil
+      adonisSFA.sniping = sniping
+      adonisSFA.wantAt = now6
+      adonisSFA.want = stage
+      adonisSFA.waitText = "Wait " .. tostring(adonisSFA.indexNames)
+
+      f73("index: tập", "chờ " .. tostring(adonisSFA.indexNames))
+      f56()
+    else
+      adonisSFA.waitText = not v156 and "Wait " .. tostring(adonisSFA.indexNames) or nil
+      f73("index: bắn", tostring(adonisSFA.indexNames))
+      f55(v155)
+    end
+
+    return
+  end
+
+  if adonisSFA.AutoCycle then
+    adonisSFA.working = true
+    local cycle = adonisSFA.cycle
+
+    if not cycle then
+      cycle = { phase = "train", at = os.clock(), n = adonisSFA.sniped or 0 }
+      adonisSFA.cycle = cycle
+    end
+
+    if cycle.phase == "train" then
+      if os.clock() - cycle.at >= adonisSFA.CycleTrain then
+        adonisSFA.cycle = { phase = "snipe", at = os.clock(), n = adonisSFA.sniped or 0 }
+        f4("Cycle: chuyển sang bắn | %s", getText3())
+      else
+        f73("cycle: tập", "pha tập")
+        f56()
+      end
+    elseif (adonisSFA.sniped or 0) - cycle.n >= adonisSFA.CycleSnipes then
+      adonisSFA.cycle = { phase = "train", at = os.clock(), n = adonisSFA.sniped or 0 }
+      f4("Cycle: chuyển sang tập | %s", getText3())
+      task.wait(0.1)
+    else
+      f73("cycle: bắn", "pha bắn")
+      f55()
+    end
+
+    return
+  end
+
+  adonisSFA.cycle = nil
+
+  if adonisSFA.AutoSnipe then
+    adonisSFA.working = true
+    f73("bắn", "Auto Snipe")
+    f55()
+  elseif adonisSFA.AutoTrain then
+    adonisSFA.working = true
+    f73("tập", "Auto Training")
+    f56()
+  else
+    f73("nghỉ", "không bật gì")
+    f70()
+  end
+end
+
+local map3 = {}
+
+local function f75(key17)
+  local v157 = map3
+
+  if v157[key17] ~= nil then
+    return
+  end
+
+  if key17:IsA("BasePart") then
+    map3[key17] = { "LocalTransparencyModifier", key17.LocalTransparencyModifier }
+    key17.LocalTransparencyModifier = 1
+  elseif key17:IsA("Decal") then
+    map3[key17] = { "Transparency", key17.Transparency }
+    key17.Transparency = 1
+  elseif key17:IsA("BillboardGui") or key17:IsA("ParticleEmitter") or key17:IsA("Beam")
+    or key17:IsA("Trail") or key17:IsA("Highlight") or key17:IsA("Light") then
+    map3[key17] = { "Enabled", key17.Enabled }
+    key17.Enabled = false
+  end
+end
+
+local function f76()
+  for key18, value36 in pairs(map3) do
+    pcall(function() key18[value36[1]] = value36[2] end)
+  end
+
+  map3 = {}
+  local petsAttr
+
+  if adonisSFA.petsAttr ~= nil then
+    petsAttr = adonisSFA.petsAttr
+    adonisSFA.petsAttr = nil
+    pcall(function() localPlayer:SetAttribute("ShowOtherPets", petsAttr[1]) end)
+  end
+end
+
+local function f77()
+  local v158 = adonisSFA
+
+  if v158.petsAttr == nil then
+    adonisSFA.petsAttr = { getGetAttribute("ShowOtherPets") }
+  end
+
+  if getGetAttribute("ShowOtherPets") ~= false then
+    localPlayer:SetAttribute("ShowOtherPets", false)
+  end
+
+  local function f78(instance2)
+    f75(instance2)
+
+    for _, value37 in ipairs(instance2:GetDescendants()) do
+      f75(value37)
+    end
+  end
+
+  local petsView = workspace:FindFirstChild("PetsView")
+  local v159 = ipairs
+
+  for _, v160 in v159(petsView and petsView:GetChildren() or {}) do
+    if v160:IsA("Model") and v160.Name ~= "MyPets" then
+      f78(v160)
+    end
+  end
+
+  for _, value38 in ipairs(collectionService:GetTagged("HeldPetTool")) do
+    local getPlayerFromCharacter = value38.Parent
+      and players:GetPlayerFromCharacter(value38.Parent)
+
+    if getPlayerFromCharacter and getPlayerFromCharacter ~= localPlayer then
+      f78(value38)
+    end
+  end
+
+  for key19 in pairs(map3) do
+    if key19.Parent == nil then
+      map3[key19] = nil
+    end
+  end
+end
+
+local function f79(p63, p64)
+  local findFirstChild4 = waitForChild:FindFirstChild(p63)
+
+  if findFirstChild4 and findFirstChild4:IsA("RemoteEvent") then
+    f2(findFirstChild4.OnClientEvent, p64)
+  end
+end
+
+f79("HerdSpawn", function(p65)
+  if adonisSFA.watchTop and type(p65) == "table" and p65.Stage == adonisSFA.watchTop then
+    f35(p65)
+  end
+end)
+
+f79("HerdKill", function(key20, p66, p67, p68, p69, p70, p71, p72, p73, p74)
+  map2[key20] = nil
+
+  if p66 ~= localPlayer.UserId then
+    return
+  end
+
+  local v161 = f49(p68, p69, p70, p72, p73 == true, p74 == true)
+
+  f4(
+    "KILL %s x%s %s mystery=%s pet=%s seen=%s | %.2fs từ kill trước, đoán khóa %.1fs",
+    tostring(p67), tostring(p68), tostring(p69), tostring(p70), tostring(p71), tostring(p74),
+    os.clock() - adonisSFA.lastKill, v161
+  )
+
+  adonisSFA.lastKill = os.clock()
+
+  adonisSFA.readyAt = os.clock() + v161
+    - (getSilentSnipe() == "scope" and 0 or p74 == true and math.max(v161 - 4, 0)
+      or v2.ProbeEarly)
+
+  adonisSFA.kills = adonisSFA.kills + 1
+  adonisSFA.newPet = true
+
+  seen[key20] = true
+  local _, tier2, v162 = f25(tostring(p67))
+
+  if adonisSFA.PetPopup and adonisSFA.OnCatch then
+    task.spawn(function()
+      local function f80()
+        for _, value39 in ipairs(adonisSFA.pets) do
+          if value39.Id == p71 then
+            return value39
+          end
+        end
+      end
+
+      f14(f80, 1)
+      local v163 = f80()
+
+      local ok20, result13 = pcall(adonisSFA.OnCatch, {
+        name = tostring(p67),
+        tier = tier2,
+        scale = tonumber(p68) or 1,
+        mutation = p69,
+        cash = v163 and tonumber(v163.Cash) or v162,
+      })
+
+      if not ok20 and not adonisSFA.popErr then
+        adonisSFA.popErr = true
+        f4("Catch popup LỖI: %s", tostring(result13))
+      end
+    end)
+  end
+
+  f32(tostring(p67))
+
+  f6("Caught", tostring(p67) .. " [" .. tier2 .. "] x" .. tostring(p68)
+    .. (p69 and " " .. tostring(p69) or ""))
+end)
+
+f79("EggState", function(p75)
+  if type(p75) ~= "table" then
+    return
+  end
+
+  adonisSFA.pets = type(p75.Pets) == "table" and p75.Pets or {}
+end)
+
+for _, value40 in ipairs({ "EggResult", "GunShopResult" }) do
+  f79(value40, function(p76)
+    if type(p76) == "table" and p76.Text then
+      f4("S->C %s: %s %s", value40, tostring(p76.Ok), tostring(p76.Text))
+    end
+  end)
+end
+
+f2(localPlayer.Idled, function()
+  if not (adonisSFA.Running and adonisSFA.AntiAFK) then
+    return
+  end
+
+  local v164 = pcall(function()
+    local v165 = virtualUser
+    v165:CaptureController()
+    v165:ClickButton2(Vector2.new())
+  end) or pcall(function()
+    local v166 = virtualInputManager
+    v166:SendKeyEvent(true, Enum.KeyCode.F15, false, game)
+    v166:SendKeyEvent(false, Enum.KeyCode.F15, false, game)
+  end)
+
+  if not v164 and not adonisSFA.afkErr then
+    adonisSFA.afkErr = true
+    f4("Anti-AFK: executor không có cách nào dùng được")
+  end
+end)
+
+local instance3
+
+function g.SFATestStop()
+  if not adonisSFA.Running then
+    return
+  end
+
+  if adonisSFA.working and f42() and v28.Scope then
+    pcall(v28.Scope.exit)
+  end
+
+  adonisSFA.Running = false
+  pcall(function() runService:UnbindFromRenderStep("SFA_Aim") end)
+
+  for _, value41 in ipairs(list) do
+    pcall(function() value41:Disconnect() end)
+  end
+
+  list = {}
+
+  if adonisSFA.working then
+    if getGetAttribute("AfkTraining") then
+      f13("AfkLeave")
+    end
+  end
+
+  pcall(function()
+    if instance3 then
+      instance3:Destroy()
+    end
+  end)
+
+  if adonisSFA.AutoSaveConfig then
+    f9()
+  end
+
+  f5()
+end
+
+local ok21, result14 = pcall(function()
+  local v167 = {
+    bg = Color3.fromHex("0B0B0B"),
+    side = Color3.fromHex("0E0E0E"),
+    line = Color3.fromHex("1E1E1E"),
+    row = Color3.fromHex("191919"),
+    surf = Color3.fromHex("121212"),
+    border = Color3.fromHex("222222"),
+    border2 = Color3.fromHex("333333"),
+    text = Color3.fromHex("F2F2F2"),
+    muted = Color3.fromHex("8A8A8A"),
+    dim = Color3.fromHex("6B6B6B"),
+    sec = Color3.fromHex("BDBDBD"),
+    accent = Color3.fromHex("FFFFFF"),
+    on = Color3.fromHex("0A0A0A"),
+    track = Color3.fromHex("1F1F1F"),
+    knob = Color3.fromHex("7A7A7A"),
+  }
+
+  local v168 = {
+    bold = Enum.Font.GothamBold,
+    black = Enum.Font.GothamBlack,
+    med = Enum.Font.GothamMedium,
+    mono = Enum.Font.Code,
+  }
+
+  local function getInstance(p77, instance4, p78)
+    local instance5 = Instance.new(p77)
+    local v169 = pairs
+
+-- https://leakd.fr
+    for v170, v171 in v169(instance4 or {}) do
+      if v170 ~= "Parent" then
+        instance5[v170] = v171
+      end
+    end
+
+    local v172 = ipairs
+
+    for _, v173 in v172(p78 or {}) do
+      v173.Parent = instance5
+    end
+
+    if instance4 and instance4.Parent then
+      instance5.Parent = instance4.Parent
+    end
+
+    return instance5
+  end
+
+  local function f81(p79)
+    return getInstance("UICorner", { CornerRadius = UDim.new(0, p79) })
+  end
+
+  local function f82()
+    return getInstance("UICorner", { CornerRadius = UDim.new(1, 0) })
+  end
+
+  local function f83(color, p80)
+    return getInstance("UIStroke", {
+      Color = color,
+      Thickness = p80 or 1,
+      ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    })
+  end
+
+  local function getCreate(p81, p82, p83, p84, p85)
+    local create = tweenService:Create(p81, TweenInfo.new(
+      p82, p84 or Enum.EasingStyle.Quint, p85 or Enum.EasingDirection.Out
+    ), p83)
+
+    create:Play()
+    return create
+  end
+
+  local function f84(p86)
+    p86.BackgroundTransparency = 1
+    p86.TextXAlignment = p86.TextXAlignment or Enum.TextXAlignment.Left
+    p86.Font = p86.Font or v168.bold
+    p86.TextColor3 = p86.TextColor3 or v167.text
+
+    return getInstance("TextLabel", p86)
+  end
+
+  local flag2 = false
+  local adonisHubLogoPng
+
+  task.spawn(function()
+    pcall(function()
+      local asset2 = v10.asset
+
+      if not (asset2 and v10.writefile) then
+        return
+      end
+
+      local v174 = "AdonisHub/logo.png"
+
+      if v10.makefolder and not (v10.isfolder and v10.isfolder("AdonisHub")) then
+        v10.makefolder("AdonisHub")
+      end
+
+      if not (v10.isfile and v10.isfile(v174)) then
+        local v175 = game
+
+        v10.writefile(
+          v174, v175:HttpGet("https://i.ibb.co/LXT2sSkD/adonis-thumbnail-crop-chuan.png")
+        )
+      end
+
+      adonisHubLogoPng = asset2("AdonisHub/logo.png")
+    end)
+
+    flag2 = true
+  end)
+
+  f14(function() return flag2 end, 3)
+
+  local function f85(udim, parent)
+    if adonisHubLogoPng then
+      return getInstance("ImageLabel", {
+        Size = udim,
+        BackgroundTransparency = 1,
+        Image = adonisHubLogoPng,
+        Parent = parent,
+      }, { f82() })
+    end
+
+    local v176 = f84({
+      Size = udim,
+      Text = "A",
+      Font = v168.black,
+      TextSize = 18,
+      TextXAlignment = Enum.TextXAlignment.Center,
+      BackgroundColor3 = v167.accent,
+      TextColor3 = v167.on,
+      Parent = parent,
+    })
+
+    v176.BackgroundTransparency = 0
+
+    f82().Parent = v176
+    return v176
+  end
+
+  local text3 = "Snipe For Animals"
+
+  pcall(function()
+    local adonisHubSFA = localPlayer:FindFirstChildOfClass("PlayerGui"):FindFirstChild("AdonisHubSFA")
+
+    if adonisHubSFA then
+      adonisHubSFA:Destroy()
+    end
+  end)
+
+  instance3 = getInstance("ScreenGui", {
+    Name = "AdonisHubSFA",
+    ResetOnSpawn = false,
+    DisplayOrder = 999999,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    IgnoreGuiInset = true,
+  })
+
+  local instance6 = getInstance("UIScale", { Parent = instance3 })
+  local instance7 = getInstance("UIScale", {})
+
+  local function f86()
+    local viewportSize2 = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
+
+    local vector = viewportSize2
+    vector = viewportSize2 or Vector2.new(1280, 720)
+
+    instance6.Scale = math.clamp(math.min(vector.X / 940, vector.Y / 600), 0.4, 1)
+    instance7.Scale = math.max(1, 0.95 / instance6.Scale)
+  end
+
+  f86()
+
+  if workspace.CurrentCamera then
+    f2(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), f86)
+  end
+
+  local v177 = {
+    Home = "Trang chủ",
+    ["Community & support"] = "Cộng đồng & hỗ trợ",
+    ["Main Farm"] = "Farm chính",
+    ["Sniping, training, cycle & animals"] = "Bắn, tập, chu kỳ & thú",
+    Upgrades = "Nâng cấp",
+    ["Buys only when you can afford it"] = "Chỉ mua khi đủ tiền",
+    Rewards = "Phần thưởng",
+    ["Automatic claims"] = "Tự động nhận",
+    Sell = "Bán thú",
+    ["Equipped animals are never sold"] = "Không bao giờ bán thú đang trang bị",
+    Settings = "Cài đặt",
+    ["Language, config & system"] = "Ngôn ngữ, cấu hình & hệ thống",
+    ["🔁  TRAINING + SNIPE CYCLE"] = "🔁  CHU KỲ TẬP + BẮN",
+    ["🌾  FARMING"] = "🌾  FARM",
+    ["🐾  ANIMALS"] = "🐾  THÚ",
+    ["🛒  AUTO BUY"] = "🛒  TỰ ĐỘNG MUA",
+    ["🎁  CLAIMS"] = "🎁  NHẬN THƯỞNG",
+    ["💵  SELL WITH INCOME /S"] = "💵  BÁN THEO THU NHẬP /S",
+    ["🧺  SELL ALL"] = "🧺  BÁN TẤT CẢ",
+    ["🌐  LANGUAGE"] = "🌐  NGÔN NGỮ",
+    ["🖥️  INTERFACE"] = "🖥️  GIAO DIỆN",
+    ["Catch Popup"] = "Thẻ thú bắt được",
+    ["Animal card in the bottom right"] = "Hiện ở góc dưới phải màn hình",
+    ["💾  CONFIG"] = "💾  CẤU HÌNH",
+    ["🔧  SYSTEM"] = "🔧  HỆ THỐNG",
+    ["Training + Snipe Cycle"] = "Chu kỳ tập + bắn",
+    ["Alternate training and sniping"] = "Luân phiên tập và bắn",
+    ["Training Time"] = "Thời gian tập",
+    ["Snipes per Cycle"] = "Số lần bắn mỗi chu kỳ",
+    [" snipes"] = " lần",
+    ["Auto Snipe"] = "Tự động bắn",
+    ["Shoot the best rarity nonstop"] = "Bắn liên tục con hiếm nhất",
+    ["Silent Snipe"] = "Bắn ngầm",
+    ["Hidden shots, skips scope intro and cinema"] = "Bắn ẩn, bỏ qua ngắm và cinema",
+    ["Auto Training"] = "Tự động tập",
+    ["Train at your own target"] = "Tập ở bia của bạn",
+    ["Auto Tap x2"] = "Tự bấm x2",
+    ["Tap the x2 popup while training"] = "Bấm popup x2 khi đang tập",
+    ["Auto Daily Quest / Bounty Hunter"] = "Tự làm nhiệm vụ ngày / Bounty Hunter",
+    ["Auto Collect Index"] = "Tự thu thập đủ Index",
+    ["Catch every missing animal, lowest map first"] = "Bắt đủ mọi con còn thiếu, từ map thấp đến map xa",
+    ["Collect Index"] = "Thu thập Index",
+    ["all maps in range completed"] = "đã đủ mọi map trong tầm",
+    ["Hide Others Pets"] = "Ẩn thú người khác",
+    ["Hide animals of other players (client only)"] = "Chỉ ẩn trên máy của bạn",
+    ["Do quests first, then claim rewards (stage 5+)"] = "Làm nhiệm vụ trước, tự nhận thưởng (map 5+)",
+    ["Auto Equip Best"] = "Tự trang bị thú tốt nhất",
+    ["After catching a new animal"] = "Sau khi bắt được thú mới",
+    ["Sell with Income /s"] = "Bán theo thu nhập /s",
+    ["Auto sell animals below the income limit"] = "Tự bán thú có thu nhập dưới ngưỡng",
+    ["Income Limit ($/s)"] = "Ngưỡng thu nhập ($/s)",
+    ["Type a number: 500, 10K, 2.5M, 1B"] = "Nhập số: 500, 10K, 2.5M, 1B",
+    ["Sell Interval"] = "Thời gian mỗi lần bán",
+    ["Sell All"] = "Bán tất cả",
+    ["Auto sell every animal not on your farm"] = "Tự bán mọi thú không ở trong farm",
+    ["Sell All Interval"] = "Thời gian mỗi lần bán tất cả",
+    ["Auto Buy Gun"] = "Tự mua súng",
+    ["Next gun in the shop (goes to the shop)"] = "Súng kế tiếp (tự tới cửa hàng)",
+    ["Auto Upgrade Target"] = "Tự nâng bia",
+    ["Training target on your farm"] = "Bia tập trong farm",
+    ["Auto Upgrade Farm"] = "Tự nâng farm",
+    ["More animal slots"] = "Thêm ô chứa thú",
+    ["Auto Index"] = "Tự nhận Index",
+    ["Claim trails of completed maps"] = "Nhận trail của map đã đủ thú",
+    ["Auto Free Reroll"] = "Tự đổi nhiệm vụ miễn phí",
+    ["Free reroll only, for luck quests at 0"] = "Chỉ lượt miễn phí, cho nhiệm vụ may mắn chưa có tiến độ",
+    ["Auto Offline"] = "Tự nhận tiền offline",
+    ["Claim offline earnings"] = "Nhận tiền kiếm được khi offline",
+    Language = "Ngôn ngữ",
+    ["Menu language"] = "Ngôn ngữ của menu",
+    ["Auto Save Config"] = "Tự lưu cấu hình",
+    ["Save every change to Adonis-SFA/config.json"] = "Lưu mọi thay đổi vào Adonis-SFA/config.json",
+    ["Anti-AFK"] = "Chống AFK",
+    ["Avoid idle kicks"] = "Không bị kick vì đứng yên",
+    MENU = "MENU",
+    SESSION = "PHIÊN",
+    MONEY = "TIỀN",
+    SNIPES = "SỐ LẦN BẮN",
+    ["Search features…"] = "Tìm chức năng…",
+    ["Search results"] = "Kết quả tìm",
+    ["No features match"] = "Không có chức năng nào khớp",
+    ["groups found"] = "nhóm",
+    ["Toggle: "] = "Phím: ",
+    ["State: "] = "Trạng thái: ",
+    Caught = "Bắt được",
+    enabled = "đã bật",
+    disabled = "đã tắt",
+    loaded = "đã tải",
+    ["loaded (config restored)"] = "đã tải (khôi phục cấu hình)",
+    done = "xong",
+    ["nothing to sell"] = "không có gì để bán",
+    ["Heads up"] = "Lưu ý",
+    ["use Training + Snipe Cycle to do both"] = "bật Chu kỳ tập + bắn để làm cả hai",
+    Warning = "Cảnh báo",
+    ["wrong game (PlaceId)"] = "sai game (PlaceId)",
+    ["Daily Quest"] = "Nhiệm vụ ngày",
+    Idle = "Đang nghỉ",
+    Training = "Đang tập",
+    ["Going to target"] = "Đang tới bia",
+    ["Going to line"] = "Đang tới vạch",
+    ["Bag full"] = "Túi đầy",
+    ["Waiting target"] = "Chờ mục tiêu",
+    ["Wait quest animal"] = "Chờ thú nhiệm vụ",
+    ["Buying gun"] = "Đang mua súng",
+    ["Equipping gun"] = "Đang đổi súng",
+    ["DISCORD COMMUNITY"] = "CỘNG ĐỒNG DISCORD",
+    ["Join our Discord server for announcements and more scripts!"] = "Tham gia Discord để nhận thông báo và thêm nhiều script!",
+    ["Online: "] = "Trực tuyến: ",
+    ["Members: "] = "Thành viên: ",
+    ["Copy Invite Link"] = "Sao chép link",
+    ["Copied!"] = "Đã sao chép!",
+    ["Copy unavailable"] = "Không sao chép được",
+    ["🎫  SUPPORT"] = "🎫  HỖ TRỢ",
+    ["Bug Reports"] = "Báo lỗi",
+    ["Found a bug? Open a ticket in our Discord server."] = "Gặp lỗi? Mở ticket trong server Discord của chúng tôi.",
+  }
+
+  local list17 = {
+    { "Wait ", "Chờ " }, { "Index ", "Index " }, { "Reload ", "Nạp đạn " },
+    { "Snipe ", "Bắn " }, { "Quest ", "Nhiệm vụ: " }, { "set to ", "đặt thành " },
+    { "Buy Gun ", "Mua súng " }, { "Equip Gun ", "Cầm súng " },
+  }
+
+  local list18 = { { " animals sold", " thú đã bán" }, { " claimed", " đã nhận" } }
+
+  local function f87(p87)
+    local v178 = tostring(p87)
+
+    if adonisSFA.Language == "English" then
+      return v178
+    end
+
+    if v177[v178] then
+      return v177[v178]
+    end
+
+    for _, value42 in ipairs(list17) do
+      if string.sub(v178, 1, #value42[1]) == value42[1] then
+        return value42[2] .. string.sub(v178, #value42[1] + 1)
+      end
+    end
+
+    for _, value43 in ipairs(list18) do
+      if #v178 > #value43[1] and string.sub(v178, -#value43[1]) == value43[1] then
+        return string.sub(v178, 1, #v178 - #value43[1]) .. value43[2]
+      end
+    end
+
+    return v178
+  end
+
+  local list19 = {}
+
+  local function f88(p88, p89, p90)
+    list19[#list19 + 1] = { p88, p89, p90 or "Text" }
+    p88[p90 or "Text"] = f87(p89)
+    return p88
+  end
+
+  local function f89()
+    for _, value44 in ipairs(list19) do
+      pcall(function() value44[1][value44[3]] = f87(value44[2]) end)
+    end
+  end
+
+  local list20 = {
+    {
+      id = "home",
+      label = "Home",
+      hint = "Community & support",
+      icon = "🏠",
+      home = true,
+      sections = {},
+    },
+    {
+      id = "farm",
+      label = "Main Farm",
+      hint = "Sniping, training, cycle & animals",
+      icon = "🎯",
+      sections = {
+        {
+          title = "🔁  TRAINING + SNIPE CYCLE",
+          items = {
+            {
+              t = "toggle",
+              id = "AutoCycle",
+              name = "Training + Snipe Cycle",
+              desc = "Alternate training and sniping",
+            },
+            {
+              t = "slider",
+              id = "CycleTrain",
+              name = "Training Time",
+              min = 5,
+              max = 600,
+              unit = " s",
+            },
+            {
+              t = "slider",
+              id = "CycleSnipes",
+              name = "Snipes per Cycle",
+              min = 1,
+              max = 30,
+              unit = " snipes",
+            },
+          },
+        },
+        {
+          title = "🌾  FARMING",
+          items = {
+            {
+              t = "toggle",
+              id = "AutoSnipe",
+              name = "Auto Snipe",
+              desc = "Shoot the best rarity nonstop",
+            },
+            {
+              t = "toggle",
+              id = "SilentSnipe",
+              name = "Silent Snipe",
+              desc = "Hidden shots, skips scope intro and cinema",
+            },
+            {
+              t = "toggle",
+              id = "AutoTrain",
+              name = "Auto Training",
+              desc = "Train at your own target",
+            },
+            {
+              t = "toggle",
+              id = "AutoTapBoost",
+              name = "Auto Tap x2",
+              desc = "Tap the x2 popup while training",
+            },
+            {
+              t = "toggle",
+              id = "AutoQuest",
+              name = "Auto Daily Quest / Bounty Hunter",
+              desc = "Do quests first, then claim rewards (stage 5+)",
+            },
+            {
+              t = "toggle",
+              id = "AutoCollectIndex",
+              name = "Auto Collect Index",
+              desc = "Catch every missing animal, lowest map first",
+            },
+          },
+        },
+        {
+          title = "🐾  ANIMALS",
+          items = {
+            {
+              t = "toggle",
+              id = "AutoEquipBest",
+              name = "Auto Equip Best",
+              desc = "After catching a new animal",
+            },
+          },
+        },
+      },
+    },
+    {
+      id = "upg",
+      label = "Upgrades",
+      hint = "Buys only when you can afford it",
+      icon = "⬆️",
+      sections = {
+        {
+          title = "🛒  AUTO BUY",
+          items = {
+            {
+              t = "toggle",
+              id = "AutoBuyGun",
+              name = "Auto Buy Gun",
+              desc = "Next gun in the shop (goes to the shop)",
+            },
+            {
+              t = "toggle",
+              id = "AutoUpTarget",
+              name = "Auto Upgrade Target",
+              desc = "Training target on your farm",
+            },
+            {
+              t = "toggle",
+              id = "AutoUpFarm",
+              name = "Auto Upgrade Farm",
+              desc = "More animal slots",
+            },
+          },
+        },
+      },
+    },
+    {
+      id = "rew",
+      label = "Rewards",
+      hint = "Automatic claims",
+      icon = "🎁",
+      sections = {
+        {
+          title = "🎁  CLAIMS",
+          items = {
+            {
+              t = "toggle",
+              id = "AutoIndex",
+              name = "Auto Index",
+              desc = "Claim trails of completed maps",
+            },
+            {
+              t = "toggle",
+              id = "AutoReroll",
+              name = "Auto Free Reroll",
+              desc = "Free reroll only, for luck quests at 0",
+            },
+            {
+              t = "toggle",
+              id = "AutoOffline",
+              name = "Auto Offline",
+              desc = "Claim offline earnings",
+            },
+          },
+        },
+      },
+    },
+    {
+      id = "sell",
+      label = "Sell",
+      hint = "Equipped animals are never sold",
+      icon = "💰",
+      sections = {
+        {
+          title = "💵  SELL WITH INCOME /S",
+          items = {
+            {
+              t = "toggle",
+              id = "AutoSellIncome",
+              name = "Sell with Income /s",
+              desc = "Auto sell animals below the income limit",
+            },
+            {
+              t = "num",
+              id = "SellIncome",
+              name = "Income Limit ($/s)",
+              desc = "Type a number: 500, 10K, 2.5M, 1B",
+            },
+            {
+              t = "slider",
+              id = "SellIncomeEvery",
+              name = "Sell Interval",
+              min = 5,
+              max = 600,
+              unit = " s",
+            },
+          },
+        },
+        {
+          title = "🧺  SELL ALL",
+          items = {
+            {
+              t = "toggle",
+              id = "AutoSellAll",
+              name = "Sell All",
+              desc = "Auto sell every animal not on your farm",
+            },
+            {
+              t = "slider",
+              id = "SellAllEvery",
+              name = "Sell All Interval",
+              min = 5,
+              max = 600,
+              unit = " s",
+            },
+          },
+        },
+      },
+    },
+    {
+      id = "set",
+      label = "Settings",
+      hint = "Language, config & system",
+      icon = "⚙️",
+      sections = {
+        {
+          title = "🌐  LANGUAGE",
+          items = {
+            {
+              t = "choice",
+              id = "Language",
+              name = "Language",
+              desc = "Menu language",
+              options = { "English", "Tiếng Việt" },
+            },
+          },
+        },
+        {
+          title = "🖥️  INTERFACE",
+          items = {
+            {
+              t = "toggle",
+              id = "PetPopup",
+              name = "Catch Popup",
+              desc = "Animal card in the bottom right",
+            },
+          },
+        },
+        {
+          title = "💾  CONFIG",
+          items = {
+            {
+              t = "toggle",
+              id = "AutoSaveConfig",
+              name = "Auto Save Config",
+              desc = "Save every change to Adonis-SFA/config.json",
+            },
+          },
+        },
+        {
+          title = "🔧  SYSTEM",
+          items = {
+            {
+              t = "toggle",
+              id = "AntiAFK",
+              name = "Anti-AFK",
+              desc = "Avoid idle kicks",
+            },
+            {
+              t = "toggle",
+              id = "HideOtherPets",
+              name = "Hide Others Pets",
+              desc = "Hide animals of other players (client only)",
+            },
+          },
+        },
+      },
+    },
+  }
+
+  local v179 = { "RightControl", "RightShift", "LeftControl", "Insert", "F", "G", "X" }
+
+  local v180 = {
+    tab = "home",
+    search = "",
+    open = true,
+    logs = {},
+  }
+
+  local v181 = 216
+  local touchEnabled = userInputService.TouchEnabled and not userInputService.KeyboardEnabled
+
+  local instance8 = getInstance("Frame", {
+    Name = "Window",
+    Size = UDim2.fromOffset(880, 540),
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    BackgroundColor3 = v167.bg,
+    Parent = instance3,
+  }, { f81(16), f83(v167.border) })
+
+  adonisSFA.window = instance8
+
+  local parent2 = getInstance("Frame", {
+    Size = UDim2.new(0, v181, 1, 0),
+    BackgroundColor3 = v167.side,
+    Parent = instance8,
+  }, { f81(16) })
+
+  getInstance("Frame", {
+    Size = UDim2.new(0, 16, 1, 0),
+    Position = UDim2.new(1, -16, 0, 0),
+    BackgroundColor3 = v167.side,
+    BorderSizePixel = 0,
+    Parent = parent2,
+  })
+
+  getInstance("Frame", {
+    Size = UDim2.new(0, 1, 1, 0),
+    Position = UDim2.new(1, 0, 0, 0),
+    BackgroundColor3 = v167.line,
+    BorderSizePixel = 0,
+    Parent = parent2,
+  })
+
+  local parent3 = getInstance("Frame", {
+    Size = UDim2.new(1, 0, 0, 70),
+    BackgroundTransparency = 1,
+    Parent = parent2,
+  })
+
+  local parent4 = getInstance("Frame", {
+    Size = UDim2.fromOffset(40, 40),
+    Position = UDim2.fromOffset(16, 16),
+    BackgroundColor3 = v167.accent,
+    Parent = parent3,
+  }, { f82() })
+
+  local instance9 = getInstance("UIGradient", {
+    Parent = parent4,
+    Color = ColorSequence.new({
+      ColorSequenceKeypoint.new(0, v167.accent), ColorSequenceKeypoint.new(0.35, v167.side),
+      ColorSequenceKeypoint.new(0.55, v167.side), ColorSequenceKeypoint.new(0.8, v167.dim),
+      ColorSequenceKeypoint.new(1, v167.accent),
+    }),
+  })
+
+  local instance10 = getInstance("Frame", {
+    Size = UDim2.new(1, -4, 1, -4),
+    Position = UDim2.fromOffset(2, 2),
+    BackgroundColor3 = v167.side,
+    Parent = parent4,
+  }, { f82() })
+
+  local v182 = f85(UDim2.new(1, -3, 1, -3), instance10)
+  v182.Position = UDim2.fromOffset(1.5, 1.5)
+
+  f84({
+    Text = "Adonis Hub",
+    TextSize = 15,
+    Font = v168.black,
+    Size = UDim2.fromOffset(100, 18),
+    Position = UDim2.fromOffset(67, 18),
+    Parent = parent3,
+  })
+
+  getInstance("TextLabel", {
+    Text = "PRO",
+    Font = v168.black,
+    TextSize = 9,
+    TextColor3 = v167.on,
+    BackgroundColor3 = v167.accent,
+    Size = UDim2.fromOffset(28, 16),
+    Position = UDim2.fromOffset(160, 19),
+    Parent = parent3,
+  }, { f81(4) })
+
+  local instance11 = getInstance("Frame", {
+    Size = UDim2.fromOffset(6, 6),
+    Position = UDim2.fromOffset(67, 46),
+    BackgroundColor3 = v167.accent,
+    Parent = parent3,
+  }, { f82() })
+
+  f84({
+    Text = text3,
+    TextSize = 11,
+    Font = v168.med,
+    TextColor3 = v167.muted,
+    Size = UDim2.fromOffset(130, 14),
+    Position = UDim2.fromOffset(79, 42),
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    Parent = parent3,
+  })
+
+  getInstance("Frame", {
+    Size = UDim2.new(1, -32, 0, 1),
+    Position = UDim2.fromOffset(16, 70),
+    BackgroundColor3 = v167.line,
+    BorderSizePixel = 0,
+    Parent = parent2,
+  })
+
+  f88(f84({
+    Text = "MENU",
+    TextSize = 10,
+    Font = v168.black,
+    TextColor3 = v167.dim,
+    Size = UDim2.fromOffset(100, 14),
+    Position = UDim2.fromOffset(18, 82),
+    Parent = parent2,
+  }), "MENU")
+
+  local parent5 = getInstance("Frame", {
+    Size = UDim2.new(1, -20, 0, 270),
+    Position = UDim2.fromOffset(10, 102),
+    BackgroundTransparency = 1,
+    Parent = parent2,
+  }, {
+    getInstance("UIListLayout", {
+      Padding = UDim.new(0, 2),
+      SortOrder = Enum.SortOrder.LayoutOrder,
+    }),
+  })
+
+  local parent6 = getInstance("Frame", {
+    Size = UDim2.new(1, 0, 0, 150),
+    Position = UDim2.new(0, 0, 1, -150),
+    BackgroundTransparency = 1,
+    Parent = parent2,
+  })
+
+  getInstance("Frame", {
+    Size = UDim2.new(1, 0, 0, 1),
+    BackgroundColor3 = v167.line,
+    BorderSizePixel = 0,
+    Parent = parent6,
+  })
+
+  local function f90(text4, p91, p92)
+    f88(f84({
+      Text = text4,
+      TextSize = 11,
+      Font = v168.bold,
+      TextColor3 = v167.muted,
+      Size = UDim2.fromOffset(90, 12),
+      Position = UDim2.fromOffset(p91, p92),
+      Parent = parent6,
+    }), text4)
+
+    return f84({
+      Text = "-",
+      TextSize = 16,
+      Font = v168.black,
+      Size = UDim2.fromOffset(92, 18),
+      Position = UDim2.fromOffset(p91, p92 + 13),
+      TextTruncate = Enum.TextTruncate.AtEnd,
+      Parent = parent6,
+    })
+  end
+
+  local v183 = f90("SESSION", 16, 12)
+  local v184 = f90("FPS", 112, 12)
+  local v185 = f90("MONEY", 16, 46)
+  local v186 = f90("SNIPES", 112, 46)
+
+  f84({
+    Text = "PING",
+    TextSize = 9,
+    Font = v168.bold,
+    TextColor3 = v167.muted,
+    Size = UDim2.fromOffset(60, 12),
+    Position = UDim2.fromOffset(16, 82),
+    Parent = parent6,
+  })
+
+  local v187 = f84({
+    Text = "-",
+    TextSize = 14,
+    Font = v168.black,
+    Size = UDim2.fromOffset(80, 14),
+    Position = UDim2.new(1, -96, 0, 82),
+    TextXAlignment = Enum.TextXAlignment.Right,
+    Parent = parent6,
+  })
+
+  local parent7 = getInstance("Frame", {
+    Size = UDim2.new(1, -32, 0, 24),
+    Position = UDim2.fromOffset(16, 100),
+    BackgroundTransparency = 1,
+    Parent = parent6,
+  })
+
+  local v188 = {}
+
+  for n = 1, 24 do
+    v188[n] = getInstance("Frame", {
+      AnchorPoint = Vector2.new(0, 1),
+      Size = UDim2.new(0.041666666666666664, -2, 0.3, 0),
+      Position = UDim2.new((n - 1) / 24, 0, 1, 0),
+      BackgroundColor3 = v167.accent,
+      BackgroundTransparency = 0.15,
+      BorderSizePixel = 0,
+      Parent = parent7,
+    }, { f81(1) })
+  end
+
+  local v189 = f84({
+    Text = "",
+    TextSize = 12,
+    Font = v168.bold,
+    TextColor3 = v167.sec,
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    Size = UDim2.new(1, -32, 0, 14),
+    Position = UDim2.fromOffset(16, 130),
+    Parent = parent6,
+  })
+
+  local parent8 = getInstance("Frame", {
+    Size = UDim2.new(1, -v181, 1, 0),
+    Position = UDim2.fromOffset(v181, 0),
+    BackgroundTransparency = 1,
+    Parent = instance8,
+  })
+
+  local parent9 = getInstance("Frame", {
+    Size = UDim2.new(1, 0, 0, 62),
+    BackgroundTransparency = 1,
+    Parent = parent8,
+  })
+
+  getInstance("Frame", {
+    Size = UDim2.new(1, 0, 0, 1),
+    Position = UDim2.new(0, 0, 1, -1),
+    BackgroundColor3 = v167.line,
+    BorderSizePixel = 0,
+    Parent = parent9,
+  })
+
+  local v190 = f84({
+    Text = "",
+    TextSize = 18,
+    Font = v168.black,
+    Size = UDim2.new(1, -280, 0, 22),
+    Position = UDim2.fromOffset(22, 12),
+    Parent = parent9,
+  })
+
+  local v191 = f84({
+    Text = "",
+    TextSize = 14,
+    Font = v168.bold,
+    TextColor3 = v167.muted,
+    Size = UDim2.new(1, -280, 0, 14),
+    Position = UDim2.fromOffset(22, 35),
+    Parent = parent9,
+  })
+
+  local parent10 = getInstance("Frame", {
+    Size = UDim2.fromOffset(190, 34),
+    Position = UDim2.new(1, -238, 0, 14),
+    BackgroundColor3 = v167.surf,
+    Parent = parent9,
+  }, { f81(9), f83(v167.border) })
+
+  local instance12 = getInstance("TextBox", {
+    Size = UDim2.new(1, -24, 1, 0),
+    Position = UDim2.fromOffset(12, 0),
+    BackgroundTransparency = 1,
+    Text = "",
+    PlaceholderText = "Search features…",
+    PlaceholderColor3 = v167.muted,
+    TextColor3 = v167.text,
+    Font = v168.bold,
+    TextSize = 14,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ClearTextOnFocus = false,
+    Parent = parent10,
+  })
+
+  f88(instance12, "Search features…", "PlaceholderText")
+
+  local instance13 = getInstance("TextButton", {
+    Size = UDim2.fromOffset(34, 34),
+    Position = UDim2.new(1, -48, 0, 14),
+    BackgroundColor3 = v167.surf,
+    Text = "–",
+    TextColor3 = v167.muted,
+    Font = v168.bold,
+    TextSize = 16,
+    AutoButtonColor = false,
+    Parent = parent9,
+  }, { f81(9), f83(v167.border) })
+
+  local parent11 = getInstance("ScrollingFrame", {
+    Size = UDim2.new(1, 0, 1, -104),
+    Position = UDim2.fromOffset(0, 62),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 3,
+    ScrollBarImageColor3 = v167.border2,
+    CanvasSize = UDim2.new(),
+    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+    Parent = parent8,
+  })
+
+  local parent12 = getInstance("Frame", {
+    Size = UDim2.new(1, 0, 0, 42),
+    Position = UDim2.new(0, 0, 1, -42),
+    BackgroundTransparency = 1,
+    Parent = parent8,
+  })
+
+  getInstance("Frame", {
+    Size = UDim2.new(1, 0, 0, 1),
+    BackgroundColor3 = v167.line,
+    BorderSizePixel = 0,
+    Parent = parent12,
+  })
+
+  local instance14 = getInstance("Frame", {
+    Size = UDim2.fromOffset(6, 6),
+    Position = UDim2.fromOffset(22, 18),
+    BackgroundColor3 = v167.accent,
+    Parent = parent12,
+  }, { f82() })
+
+  local v192 = f84({
+    Text = "",
+    RichText = true,
+    TextSize = 12,
+    Font = v168.med,
+    TextColor3 = v167.muted,
+    Size = UDim2.new(1, -230, 1, 0),
+    Position = UDim2.fromOffset(36, 0),
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    Parent = parent12,
+  })
+
+  local v193 = f84({
+    Text = "",
+    RichText = true,
+    TextSize = 12,
+    Font = v168.med,
+    TextColor3 = v167.muted,
+    Size = UDim2.fromOffset(180, 42),
+    Position = UDim2.new(1, -200, 0, 0),
+    TextXAlignment = Enum.TextXAlignment.Right,
+    Parent = parent12,
+  })
+
+  local instance15 = getInstance("TextButton", {
+    Size = UDim2.fromOffset(150, 48),
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0, 12),
+    BackgroundColor3 = v167.bg,
+    Text = "",
+    AutoButtonColor = false,
+    Visible = false,
+    Parent = instance3,
+  }, { f82(), f83(v167.border) })
+
+  instance7.Parent = instance15
+
+  local v194 = f85(UDim2.fromOffset(38, 38), instance15)
+  v194.Position = UDim2.fromOffset(5, 5)
+
+  f84({
+    Text = "Adonis Hub",
+    TextSize = 13,
+    Font = v168.black,
+    Size = UDim2.fromOffset(100, 48),
+    Position = UDim2.fromOffset(52, 0),
+    Parent = instance15,
+  })
+
+  local function getHMS()
+    return os.date("%H:%M:%S")
+  end
+
+  local function getGsub(p93)
+    return (tostring(p93):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+  end
+
+  local function f91()
+    local v195 = v180.logs[1]
+
+    if v195 then
+      v192.Text = '<font color="#F2F2F2"><b>' .. getGsub(f87(v195.title)) .. "</b></font> "
+        .. getGsub(f87(v195.body)) .. ' <font color="#6B6B6B" face="RobotoMono" size="10">· '
+        .. v195.t .. "</font>"
+
+      instance14.BackgroundTransparency = v195.off and 1 or 0
+    end
+
+    v193.Text = touchEnabled and ""
+      or f87("Toggle: ") .. '<font color="#F2F2F2" face="RobotoMono">'
+        .. tostring(adonisSFA.MenuKey) .. "</font>"
+  end
+
+  local function f92(name4, p94)
+    if name4 ~= "Caught" then
+      f4("MENU %s: %s", tostring(name4), tostring(p94))
+    end
+
+    table.insert(v180.logs, 1, {
+      t = getHMS(),
+      title = name4,
+      body = p94,
+      off = p94 == "disabled",
+    })
+
+    while #v180.logs > 6 do
+      table.remove(v180.logs)
+    end
+
+    f91()
+  end
+
+  function adonisSFA.OnReport(p95, p96)
+    f92(p95, p96)
+  end
+
+  local list21 = {}
+
+  local function f93(p97, p98)
+    list21[#list21 + 1] = f2(p97, p98)
+  end
+
+  local f94
+
+  local function f95(parent13, p99, parent14)
+    local parent15 = getInstance("TextButton", {
+      Size = UDim2.fromOffset(40, 22),
+      BackgroundColor3 = v167.track,
+      Text = "",
+      AutoButtonColor = false,
+      Parent = parent13,
+    }, { f82() })
+
+    local instance16 = f83(v167.border2)
+    instance16.Parent = parent15
+
+    local instance17 = getInstance("Frame", {
+      Size = UDim2.fromOffset(16, 16),
+      Position = UDim2.fromOffset(2, 2),
+      BackgroundColor3 = v167.knob,
+      Parent = parent15,
+    }, { f82() })
+
+    local function f96(p100)
+      local v196 = adonisSFA[p99.id] and true or false
+      local v197 = p100 and 0.22 or 0
+
+      getCreate(parent15, v197, { BackgroundColor3 = v196 and v167.accent or v167.track })
+      getCreate(instance16, v197, { Color = v196 and v167.accent or v167.border2 })
+
+      getCreate(instance17, v197, {
+        Position = UDim2.fromOffset(v196 and 20 or 2, 2),
+        BackgroundColor3 = v196 and v167.on or v167.knob,
+      }, Enum.EasingStyle.Back)
+    end
+
+    f96(false)
+
+    local function f97()
+      adonisSFA[p99.id] = not adonisSFA[p99.id]
+      f96(true)
+      f92(p99.name, adonisSFA[p99.id] and "enabled" or "disabled")
+
+      if (p99.id == "AutoSnipe" or p99.id == "AutoTrain") and adonisSFA.AutoSnipe
+        and adonisSFA.AutoTrain and not adonisSFA.AutoCycle then
+        f92("Heads up", "use Training + Snipe Cycle to do both")
+      end
+
+      if p99.id == "SilentSnipe" then
+        adonisSFA.onLine = false
+        adonisSFA.miss = 0
+        adonisSFA.mode = 1
+      end
+
+      f94()
+    end
+
+    parent15.MouseButton1Click:Connect(f97)
+
+    getInstance("TextButton", {
+      Size = UDim2.new(1, -60, 1, 0),
+      BackgroundTransparency = 1,
+      Text = "",
+      ZIndex = 2,
+      Parent = parent14,
+    }).MouseButton1Click:Connect(f97)
+
+    return f96
+  end
+
+  local function f98(p101, text5)
+    local instance18 = getInstance("TextBox", {
+      Size = UDim2.fromOffset(84, 32),
+      BackgroundColor3 = v167.surf,
+      Text = tostring(adonisSFA[text5.id]),
+      TextColor3 = v167.text,
+      Font = v168.black,
+      TextSize = 17,
+      ClearTextOnFocus = false,
+      Parent = p101.top,
+    }, { f81(6), f83(v167.border) })
+
+    local parent16 = getInstance("Frame", {
+      Size = UDim2.new(1, 0, 0, 30),
+      BackgroundTransparency = 1,
+      LayoutOrder = 2,
+      Parent = p101.frame,
+    })
+
+    local parent17 = getInstance("Frame", {
+      Size = UDim2.new(1, 0, 0, 4),
+      Position = UDim2.fromOffset(0, 6),
+      BackgroundColor3 = v167.track,
+      Parent = parent16,
+    }, { f82() })
+
+    local instance19 = getInstance("Frame", {
+      Size = UDim2.fromScale(0, 1),
+      BackgroundColor3 = v167.accent,
+      Parent = parent17,
+    }, { f82() })
+
+    local parent18 = getInstance("Frame", {
+      Size = UDim2.fromOffset(14, 14),
+      AnchorPoint = Vector2.new(0.5, 0.5),
+      Position = UDim2.new(0, 0, 0.5, 0),
+      BackgroundColor3 = v167.accent,
+      Parent = parent17,
+    }, { f82() })
+
+    f83(v167.bg, 3).Parent = parent18
+
+    f84({
+      Text = tostring(text5.min),
+      TextSize = 13,
+      Font = v168.bold,
+      TextColor3 = v167.sec,
+      Size = UDim2.fromOffset(60, 14),
+      Position = UDim2.fromOffset(0, 16),
+      Parent = parent16,
+    })
+
+    f84({
+      Text = tostring(text5.max) .. f87(text5.unit),
+      TextSize = 13,
+      Font = v168.bold,
+      TextColor3 = v167.sec,
+      Size = UDim2.fromOffset(100, 14),
+      Position = UDim2.new(1, -100, 0, 16),
+      TextXAlignment = Enum.TextXAlignment.Right,
+      Parent = parent16,
+    })
+
+    local function f99()
+      local clamp = math.clamp
+      local v198 = clamp(tonumber(adonisSFA[text5.id]) or text5.min, text5.min, text5.max)
+      local v199 = (v198 - text5.min) / (text5.max - text5.min)
+      instance19.Size = UDim2.fromScale(v199, 1)
+      parent18.Position = UDim2.new(v199, 0, 0.5, 0)
+
+      if not instance18:IsFocused() then
+        instance18.Text = tostring(adonisSFA[text5.id])
+      end
+    end
+
+    local function f100(p102)
+      local rounded = math.floor(math.clamp(p102, text5.min, text5.max) + 0.5)
+
+      if rounded ~= adonisSFA[text5.id] then
+        adonisSFA[text5.id] = rounded
+      end
+
+      f99()
+    end
+
+    local v200 = false
+
+    local function f101(x)
+      local x2 = parent17.AbsolutePosition.X
+      local x3 = parent17.AbsoluteSize.X
+      f100(text5.min + math.clamp((x - x2) / math.max(x3, 1), 0, 1) * (text5.max - text5.min))
+    end
+
+    getInstance("TextButton", {
+      Size = UDim2.new(1, 0, 0, 44),
+      Position = UDim2.fromOffset(0, -14),
+      BackgroundTransparency = 1,
+      Text = "",
+      Parent = parent16,
+    }).InputBegan:Connect(function(input)
+      if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        v200 = input
+        parent11.ScrollingEnabled = false
+        f101(input.Position.X)
+      end
+    end)
+
+    f93(userInputService.InputChanged, function(p103)
+      if v200 and (p103 == v200 or p103.UserInputType == Enum.UserInputType.MouseMovement) then
+        f101(p103.Position.X)
+      end
+    end)
+
+    f93(userInputService.InputEnded, function(p104)
+      if v200 and (p104 == v200 or p104.UserInputType == Enum.UserInputType.MouseButton1) then
+        v200 = false
+        parent11.ScrollingEnabled = true
+        f92(text5.name, "set to " .. tostring(adonisSFA[text5.id]) .. text5.unit)
+      end
+    end)
+
+    instance18.FocusLost:Connect(function()
+      local v201 = tonumber((instance18.Text:gsub("[^%d%.]", "")))
+
+      if v201 then
+        f100(v201)
+        f92(text5.name, "set to " .. tostring(adonisSFA[text5.id]) .. text5.unit)
+      else
+        f99()
+      end
+    end)
+
+    f99()
+    return f99
+  end
+
+  local f102
+
+  local function f103(parent19, text6, layoutOrder)
+    local instance20 = getInstance("Frame", {
+      Size = UDim2.new(1, 0, 0, 0),
+      AutomaticSize = Enum.AutomaticSize.Y,
+      BackgroundColor3 = v167.bg,
+      BackgroundTransparency = 1,
+      LayoutOrder = layoutOrder,
+      Parent = parent19,
+    }, {
+      getInstance("UIPadding", {
+        PaddingLeft = UDim.new(0, 20),
+        PaddingRight = UDim.new(0, 20),
+        PaddingTop = UDim.new(0, 11),
+        PaddingBottom = UDim.new(0, 11),
+      }),
+      getInstance("UIListLayout", {
+        Padding = UDim.new(0, 9),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+      }),
+    })
+
+    instance20.MouseEnter:Connect(function()
+      getCreate(instance20, 0.15, {
+        BackgroundTransparency = 0.95,
+        BackgroundColor3 = Color3.new(1, 1, 1),
+      })
+    end)
+
+    instance20.MouseLeave:Connect(function()
+      getCreate(instance20, 0.15, { BackgroundTransparency = 1 })
+    end)
+
+    local parent20 = getInstance("Frame", {
+      Size = UDim2.new(1, 0, 0, text6.desc and 40 or 32),
+      BackgroundTransparency = 1,
+      LayoutOrder = 1,
+      Parent = instance20,
+    })
+
+    getInstance("Frame", {
+      Size = UDim2.new(1, 40, 0, 1),
+      Position = UDim2.new(0, -20, 0, -11),
+      BackgroundColor3 = v167.row,
+      BorderSizePixel = 0,
+      Parent = parent20,
+    })
+
+    local v202 = text6.t == "slider" and -100 or text6.t == "btn" and -70
+      or text6.t == "choice" and -240 or (text6.t == "key" or text6.t == "num") and -136 or -52
+
+    f84({
+      Text = f87(text6.name),
+      TextSize = 18,
+      Font = v168.black,
+      TextColor3 = Color3.new(1, 1, 1),
+      Size = UDim2.new(1, v202, 0, 22),
+      Position = UDim2.fromOffset(0, text6.desc and -1 or 5),
+      TextTruncate = Enum.TextTruncate.AtEnd,
+      Parent = parent20,
+    })
+
+    if text6.desc then
+      f84({
+        Text = f87(text6.desc),
+        TextSize = 14,
+        Font = v168.bold,
+        TextColor3 = v167.sec,
+        Size = UDim2.new(1, v202, 0, 17),
+        Position = UDim2.fromOffset(0, 22),
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        Parent = parent20,
+      })
+    end
+
+    local instance21 = getInstance("Frame", {
+      Size = UDim2.new(0, 130, 1, 0),
+      Position = UDim2.new(1, -130, 0, 0),
+      BackgroundTransparency = 1,
+      Parent = parent20,
+    }, {
+      getInstance("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        HorizontalAlignment = Enum.HorizontalAlignment.Right,
+        VerticalAlignment = Enum.VerticalAlignment.Center,
+      }),
+    })
+
+    local v203 = { frame = instance20, top = instance21 }
+    local v204, v205, v206
+
+    if text6.t == "toggle" then
+      v203.paint = f95(instance21, text6, parent20)
+    elseif text6.t == "slider" then
+      v203.paint = f98(v203, text6)
+    elseif text6.t == "btn" then
+      v206 = getInstance("TextButton", {
+        Size = UDim2.fromOffset(56, 28),
+        BackgroundColor3 = v167.accent,
+        Text = "Run",
+        TextColor3 = v167.on,
+        Font = v168.black,
+        TextSize = 12,
+        AutoButtonColor = false,
+        Parent = instance21,
+      }, { f81(8) })
+
+      v206.MouseButton1Click:Connect(function()
+        getCreate(v206, 0.08, { Size = UDim2.fromOffset(52, 26) }).Completed:Connect(function()
+          getCreate(v206, 0.12, { Size = UDim2.fromOffset(56, 28) })
+        end)
+
+        local ok22, result15 = pcall(text6.run)
+        f92(text6.name, ok22 and tostring(result15 or "done") or "failed")
+      end)
+    elseif text6.t == "num" then
+      v205 = getInstance("TextBox", {
+        Size = UDim2.fromOffset(120, 34),
+        BackgroundColor3 = v167.surf,
+        Text = getText2(adonisSFA[text6.id]),
+        TextColor3 = v167.text,
+        Font = v168.black,
+        TextSize = 17,
+        ClearTextOnFocus = true,
+        Parent = instance21,
+      }, { f81(6), f83(v167.border2) })
+
+      function v203.paint()
+        if not v205:IsFocused() then
+          v205.Text = getText2(adonisSFA[text6.id])
+        end
+      end
+
+      v205.FocusLost:Connect(function()
+        local v207 = f12(v205.Text)
+
+        if v207 then
+          adonisSFA[text6.id] = v207
+          f92(text6.name, "set to " .. getText2(v207))
+        end
+
+        v205.Text = getText2(adonisSFA[text6.id])
+      end)
+    elseif text6.t == "choice" then
+      local udim2 = UDim2.new(0, 230, 1, 0)
+
+      instance21.Position = UDim2.new(1, -230, 0, 0)
+      instance21.Size = udim2
+
+      for index3, value45 in ipairs(text6.options) do
+        local v208 = adonisSFA[text6.id] == value45
+
+        local instance22 = getInstance("TextButton", {
+          Size = UDim2.fromOffset(110, 36),
+          BackgroundColor3 = v208 and v167.accent or v167.surf,
+          Text = value45,
+          TextColor3 = v208 and v167.on or v167.text,
+          Font = v168.black,
+          TextSize = 15,
+          AutoButtonColor = false,
+          LayoutOrder = index3,
+          Parent = instance21,
+        }, { f81(8), f83(v167.border2) })
+
+        instance22.MouseButton1Click:Connect(function()
+          if adonisSFA[text6.id] == value45 then
+            return
+          end
+
+          adonisSFA[text6.id] = value45
+          f89()
+          f94()
+          f102()
+          f92(text6.name, value45)
+        end)
+      end
+    elseif text6.t == "key" then
+      v204 = getInstance("TextButton", {
+        Size = UDim2.fromOffset(100, 24),
+        BackgroundColor3 = v167.surf,
+        Text = tostring(adonisSFA[text6.id]),
+        TextColor3 = v167.text,
+        Font = v168.mono,
+        TextSize = 11,
+        AutoButtonColor = false,
+        Parent = instance21,
+      }, { f81(6), f83(v167.border2) })
+
+      v204.MouseButton1Click:Connect(function()
+        local position3 = table.find(v179, adonisSFA[text6.id]) or 0
+        adonisSFA[text6.id] = v179[position3 % #v179 + 1]
+        v204.Text = adonisSFA[text6.id]
+        f91()
+        f92(text6.name, "key " .. adonisSFA[text6.id])
+      end)
+    end
+
+    return v203
+  end
+
+  local list22 = {}
+
+  function f94()
+    local search = v180.search
+
+    for _, value46 in ipairs(parent5:GetChildren()) do
+      if value46:IsA("TextButton") then
+        value46:Destroy()
+      end
+    end
+
+    for index4, value47 in ipairs(list20) do
+      local v209 = value47.id == v180.tab and search == ""
+
+      local instance23 = getInstance("TextButton", {
+        Size = UDim2.new(1, 0, 0, 42),
+        BackgroundColor3 = v209 and v167.accent or Color3.new(1, 1, 1),
+        BackgroundTransparency = v209 and 0 or 1,
+        Text = "",
+        AutoButtonColor = false,
+        LayoutOrder = index4,
+        Parent = parent5,
+      }, { f81(9) })
+
+      f84({
+        Text = value47.icon,
+        TextSize = 16,
+        TextColor3 = v209 and v167.on or v167.sec,
+        Size = UDim2.fromOffset(22, 42),
+        Position = UDim2.fromOffset(10, 0),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = instance23,
+      })
+
+      f84({
+        Text = f87(value47.label),
+        TextSize = 16,
+        Font = v168.black,
+        TextColor3 = v209 and v167.on or v167.sec,
+        Size = UDim2.new(1, -72, 1, 0),
+        Position = UDim2.fromOffset(40, 0),
+        Parent = instance23,
+      })
+
+      if not v209 then
+        instance23.MouseEnter:Connect(function()
+          getCreate(instance23, 0.18, { BackgroundTransparency = 0.95 })
+        end)
+
+        instance23.MouseLeave:Connect(function()
+          getCreate(instance23, 0.18, { BackgroundTransparency = 1 })
+        end)
+      end
+
+      instance23.MouseButton1Click:Connect(function()
+        v180.tab = value47.id
+        v180.search = ""
+
+        instance12.Text = ""
+        f94()
+        f102()
+      end)
+    end
+  end
+
+  local v210 = { name = "Adonis Server Hub", nextAt = 0 }
+  local v211
+
+  local function f104()
+    if v210.busy or os.clock() < v210.nextAt then
+      return
+    end
+
+    v210.nextAt = os.clock() + 60
+    v210.busy = true
+
+    task.spawn(function()
+      local ok23, result16 = pcall(function()
+        local body
+
+        if v10.request then
+          local v212 = v10.request({
+            Url = "https://discord.com/api/v10/invites/YAcerExhBs?with_counts=true",
+            Method = "GET",
+          })
+
+          if type(v212) ~= "table" or tonumber(v212.StatusCode) ~= 200 then
+            error("http")
+          end
+
+          body = v212.Body
+        else
+          body = game:HttpGet("https://discord.com/api/v10/invites/YAcerExhBs?with_counts=true")
+        end
+
+        return httpService:JSONDecode(body)
+      end)
+
+      v210.busy = false
+
+      if ok23 and type(result16) == "table" and type(result16.guild) == "table" then
+        v210.name = tostring(result16.guild.name or v210.name)
+        v210.online = tonumber(result16.approximate_presence_count)
+        v210.members = tonumber(result16.approximate_member_count)
+
+        if adonisSFA.Running and v211 then
+          pcall(v211)
+        end
+      end
+    end)
+  end
+
+  local function f105()
+    local function f106(p105, p106)
+      return getInstance("Frame", {
+        Size = UDim2.new(1, -40, 0, p106),
+        Position = UDim2.fromOffset(20, p105),
+        BackgroundColor3 = v167.surf,
+        Parent = parent11,
+      }, { f81(12), f83(v167.border) })
+    end
+
+    local parent21 = f106(18, 206)
+
+    local v213 = f85(UDim2.fromOffset(64, 64), parent21)
+    v213.Position = UDim2.fromOffset(18, 18)
+
+    f84({
+      Text = f87("DISCORD COMMUNITY"),
+      TextSize = 11,
+      Font = v168.black,
+      TextColor3 = v167.muted,
+      Size = UDim2.new(1, -116, 0, 14),
+      Position = UDim2.fromOffset(98, 24),
+      Parent = parent21,
+    })
+
+    local v214 = f84({
+      Text = v210.name,
+      TextSize = 22,
+      Font = v168.black,
+      Size = UDim2.new(1, -116, 0, 28),
+      Position = UDim2.fromOffset(98, 42),
+      TextTruncate = Enum.TextTruncate.AtEnd,
+      Parent = parent21,
+    })
+
+    f84({
+      Text = f87("Join our Discord server for announcements and more scripts!"),
+      TextSize = 13,
+      TextColor3 = v167.sec,
+      TextWrapped = true,
+      Size = UDim2.new(1, -36, 0, 34),
+      Position = UDim2.fromOffset(18, 96),
+      Parent = parent21,
+    })
+
+    local function f107(p107)
+      local parent22 = getInstance("Frame", {
+        Size = UDim2.fromOffset(180, 40),
+        Position = UDim2.fromOffset(p107, 146),
+        BackgroundColor3 = v167.bg,
+        Parent = parent21,
+      }, { f81(9), f83(v167.border2) })
+
+      return f84({
+        Text = "",
+        TextSize = 13,
+        Font = v168.black,
+        Size = UDim2.new(1, -20, 1, 0),
+        Position = UDim2.fromOffset(12, 0),
+        Parent = parent22,
+      })
+    end
+
+    local v215 = f107(18)
+    local v216 = f107(208)
+
+    local instance24 = getInstance("TextButton", {
+      Size = UDim2.fromOffset(170, 40),
+      Position = UDim2.new(1, -188, 0, 146),
+      BackgroundColor3 = v167.accent,
+      Text = f87("Copy Invite Link"),
+      TextColor3 = v167.on,
+      Font = v168.black,
+      TextSize = 13,
+      AutoButtonColor = false,
+      Parent = parent21,
+    }, { f81(9) })
+
+    instance24.MouseButton1Click:Connect(function()
+      local v217 = false
+      local v218
+
+      if v10.clipboard then
+        v217, v218 = pcall(v10.clipboard, "https://discord.com/invite/YAcerExhBs")
+      end
+
+      instance24.Text = f87(v217 and v218 ~= false and "Copied!" or "Copy unavailable")
+
+      task.delay(2, function()
+        pcall(function() instance24.Text = f87("Copy Invite Link") end)
+      end)
+    end)
+
+    function v211()
+      v214.Text = v210.name
+      v215.Text = "🟢 " .. f87("Online: ") .. (v210.online and getText(v210.online) or "--")
+
+      v216.Text = "👥 " .. f87("Members: ")
+        .. (v210.members and getText(v210.members) or "--")
+    end
+
+    v211()
+
+    f84({
+      Text = f87("🎫  SUPPORT"),
+      TextSize = 11,
+      Font = v168.black,
+      TextColor3 = v167.sec,
+      Size = UDim2.new(1, -40, 0, 14),
+      Position = UDim2.fromOffset(20, 242),
+      Parent = parent11,
+    })
+
+    local parent23 = f106(266, 70)
+
+    f84({
+      Text = f87("Bug Reports"),
+      TextSize = 15,
+      Font = v168.black,
+      Size = UDim2.new(1, -36, 0, 18),
+      Position = UDim2.fromOffset(18, 14),
+      Parent = parent23,
+    })
+
+    f84({
+      Text = f87("Found a bug? Open a ticket in our Discord server."),
+      TextSize = 12,
+      TextColor3 = v167.sec,
+      Size = UDim2.new(1, -36, 0, 16),
+      Position = UDim2.fromOffset(18, 37),
+      TextTruncate = Enum.TextTruncate.AtEnd,
+      Parent = parent23,
+    })
+
+    f104()
+  end
+
+  function f102()
+    for _, value48 in ipairs(parent11:GetChildren()) do
+      if not value48:IsA("UIListLayout") then
+        value48:Destroy()
+      end
+    end
+
+    v211 = nil
+    list22 = {}
+    parent11.ScrollingEnabled = true
+
+    for _, value49 in ipairs(list21) do
+      pcall(function() value49:Disconnect() end)
+
+      for i6 = #list, 1, -1 do
+        if list[i6] == value49 then
+          table.remove(list, i6)
+        end
+      end
+    end
+
+    list21 = {}
+    local lower = v180.search:lower()
+    local sections = {}
+    local v219
+
+    for _, value50 in ipairs(list20) do
+      if value50.id == v180.tab then
+        v219 = value50
+      end
+    end
+
+    if lower ~= "" then
+      for _, value51 in ipairs(list20) do
+        for _, value52 in ipairs(value51.sections) do
+          local items = {}
+
+          for _, value53 in ipairs(value52.items) do
+            if value53.name:lower():find(lower, 1, true)
+              or f87(value53.name):lower():find(lower, 1, true) then
+              items[#items + 1] = value53
+            end
+          end
+
+          if #items > 0 then
+            sections[#sections + 1] = {
+              title = f87(value51.label) .. " · " .. f87(value52.title),
+              icon = value52.icon,
+              items = items,
+            }
+          end
+        end
+      end
+
+      v190.Text = f87("Search results")
+      v191.Text = #sections .. " " .. f87("groups found")
+    else
+      sections = v219.sections
+      v190.Text = f87(v219.label)
+      v191.Text = f87(v219.hint)
+    end
+
+    if lower ~= "" and #sections == 0 then
+      f84({
+        Text = f87("No features match") .. ' "' .. v180.search .. '".',
+        TextSize = 13,
+        Font = v168.med,
+        TextColor3 = v167.muted,
+        Size = UDim2.new(1, -44, 0, 20),
+        Position = UDim2.fromOffset(22, 18),
+        Parent = parent11,
+      })
+
+      return
+    end
+
+    if lower == "" and v219.home then
+      f105()
+      return
+    end
+
+    local parent24 = getInstance("Frame", {
+      Size = UDim2.new(1, 0, 0, 0),
+      AutomaticSize = Enum.AutomaticSize.Y,
+      BackgroundTransparency = 1,
+      Parent = parent11,
+    }, {
+      getInstance("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }),
+    })
+
+    for index5, value54 in ipairs(sections) do
+      local parent25 = getInstance("Frame", {
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        BackgroundTransparency = 1,
+        LayoutOrder = index5,
+        Parent = parent24,
+      }, {
+        getInstance("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }),
+        getInstance("UIPadding", {
+          PaddingTop = UDim.new(0, 14),
+          PaddingBottom = UDim.new(0, 6),
+        }),
+      })
+
+      local parent26 = getInstance("Frame", {
+        Size = UDim2.new(1, 0, 0, 22),
+        BackgroundTransparency = 1,
+        LayoutOrder = 0,
+        Parent = parent25,
+      })
+
+      f84({
+        Text = f87(value54.title),
+        TextSize = 14,
+        Font = v168.black,
+        TextColor3 = v167.sec,
+        Size = UDim2.new(1, -90, 0, 18),
+        Position = UDim2.fromOffset(20, 0),
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        Parent = parent26,
+      })
+
+      local v220 = f84({
+        Text = "",
+        TextSize = 13,
+        Font = v168.bold,
+        TextColor3 = v167.sec,
+        Size = UDim2.fromOffset(40, 18),
+        Position = UDim2.new(1, -60, 0, 0),
+        TextXAlignment = Enum.TextXAlignment.Right,
+        Parent = parent26,
+      })
+
+      local list23 = {}
+
+      for index6, value55 in ipairs(value54.items) do
+        local v221 = f103(parent25, value55, index6)
+
+        if v221.paint then
+          list22[#list22 + 1] = v221.paint
+        end
+
+        if value55.t == "toggle" then
+          list23[#list23 + 1] = value55
+        end
+      end
+
+      local function f108()
+        if #list23 == 0 then
+          v220.Text = ""
+          return
+        end
+
+        local count9 = 0
+
+        for _, value56 in ipairs(list23) do
+          if adonisSFA[value56.id] then
+            count9 = count9 + 1
+          end
+        end
+
+        v220.Text = count9 .. "/" .. #list23
+      end
+
+      f108()
+
+      list22[#list22 + 1] = f108
+    end
+  end
+
+  instance12:GetPropertyChangedSignal("Text"):Connect(function()
+    v180.search = instance12.Text
+    f94()
+    f102()
+  end)
+
+  local function f109(p108)
+    v180.open = p108
+    adonisSFA.menuOpen = p108
+    instance8.Visible = p108
+    instance15.Visible = not p108
+  end
+
+  instance13.MouseButton1Click:Connect(function() f109(false) end)
+
+  instance15.MouseButton1Click:Connect(function()
+    if not adonisSFA.pillMoved then
+      f109(true)
+    end
+  end)
+
+  local instance25 = getInstance("TextButton", {
+    Size = UDim2.fromOffset(62, 62),
+    Position = UDim2.new(1, -62, 0, 0),
+    BackgroundTransparency = 1,
+    Text = "",
+    ZIndex = 3,
+    Parent = parent9,
+  })
+
+  instance25.MouseButton1Click:Connect(function() f109(false) end)
+
+  f2(userInputService.InputBegan, function(p109, p110)
+    if p110 then
+      return
+    end
+
+    local ok24, result17 = pcall(function() return Enum.KeyCode[adonisSFA.MenuKey] end)
+
+    if ok24 and result17 and p109.KeyCode == result17 then
+      f109(not v180.open)
+    end
+  end)
+
+  local function getViewportSize()
+    local currentCamera3 = workspace.CurrentCamera
+    return currentCamera3 and currentCamera3.ViewportSize or Vector2.new(1280, 720)
+  end
+
+  local function f110(p111, p112, fn2, p113)
+    local inputBegan = p111.InputBegan
+    local v222, v223, position4
+
+    inputBegan:Connect(function(p114)
+      if v222 then
+        return
+      end
+
+      if p114.UserInputType == Enum.UserInputType.MouseButton1
+        or p114.UserInputType == Enum.UserInputType.Touch then
+        local position5 = p112.Position
+        position4 = p114.Position
+        v223 = position5
+        v222 = p114
+
+        if p113 then
+          p113(0)
+        end
+
+        p114.Changed:Connect(function()
+          if p114.UserInputState == Enum.UserInputState.End and v222 == p114 then
+            v222 = nil
+          end
+        end)
+      end
+    end)
+
+    f2(userInputService.InputChanged, function(p115)
+      if not v222 then
+        return
+      end
+
+      local v224 = v222.UserInputType == Enum.UserInputType.MouseButton1
+        and p115.UserInputType == Enum.UserInputType.MouseMovement
+
+      if p115 ~= v222 and not v224 then
+        return
+      end
+
+      local v225 = (p115.Position - position4) / instance6.Scale
+      local v226, v227 = fn2()
+
+      if p113 and not p113(math.abs(v225.X) + math.abs(v225.Y)) then
+        return
+      end
+
+      p112.Position = UDim2.new(
+        v223.X.Scale, math.clamp(v223.X.Offset + v225.X, v226[1], v226[2]), v223.Y.Scale,
+        math.clamp(v223.Y.Offset + v225.Y, v227[1], v227[2])
+      )
+    end)
+  end
+
+  local function f111()
+    local viewportSize3 = getViewportSize()
+    local scale = instance6.Scale
+    local v228 = viewportSize3.X / scale / 2 + 440 - 160
+    local v229 = viewportSize3.Y / scale / 2
+    return { -v228, v228 }, { -(math.max(v229 - 270, 0) + 20), v229 + 270 - 60 }
+  end
+
+  parent9.Active = true
+  parent3.Active = true
+
+  f110(parent9, instance8, f111)
+  f110(parent3, instance8, f111)
+
+  f110(instance15, instance15, function()
+    local viewportSize4 = getViewportSize()
+    local scale2 = instance6.Scale
+    local highest2 = math.max(viewportSize4.X / scale2 / 2 - 80 * instance7.Scale, 0)
+    return { -highest2, highest2 }, { 0, math.max(viewportSize4.Y / scale2 - 60 * instance7.Scale, 0) }
+  end, function(p116)
+    if p116 == 0 then
+      adonisSFA.pillMoved = false
+    elseif p116 > 10 then
+      adonisSFA.pillMoved = true
+    end
+
+    return adonisSFA.pillMoved
+  end)
+
+  local v230 = 0
+  local v231 = 60
+
+  f2(runService.RenderStepped, function(p117)
+    v230 = v230 + 1
+    instance9.Rotation = (instance9.Rotation + p117 * 60) % 360
+    local v232 = (math.sin(os.clock() * 3.5) + 1) / 2
+    instance11.BackgroundTransparency = v232 * 0.55
+  end)
+
+  local list24 = {}
+
+  for i7 = 1, 24 do
+    list24[i7] = 40
+  end
+
+  local function getRounded()
+    local ok25, result18 = pcall(function()
+      return statsService.Network.ServerStatsItem["Data Ping"]:GetValue()
+    end)
+
+    if ok25 and result18 then
+      return math.floor(result18)
+    end
+
+    local ok26, result19 = pcall(function() return localPlayer:GetNetworkPing() * 1000 end)
+    return ok26 and math.floor(result19) or 0
+  end
+
+  task.spawn(function()
+    local now7 = os.clock()
+
+    while adonisSFA.Running do
+      task.wait(1)
+      local v233 = v230
+      v230 = 0
+      v231 = v233
+      local rounded2 = math.floor(os.clock() - now7)
+      v183.Text = string.format("%02d:%02d", math.floor(rounded2 / 60), rounded2 % 60)
+      v184.Text = tostring(v231)
+      v185.Text = "$" .. getText2(f11("Money"))
+      v186.Text = tostring(adonisSFA.kills)
+      table.remove(list24, 1)
+      list24[#list24 + 1] = getRounded()
+      v187.Text = list24[#list24] .. " ms"
+      local highest3 = 1
+
+      for _, value57 in ipairs(list24) do
+        highest3 = math.max(highest3, value57)
+      end
+
+      for index7, value58 in ipairs(list24) do
+        v188[index7].Size = UDim2.new(
+          0.041666666666666664, -2, math.clamp(value58 / highest3, 0.08, 1), 0
+        )
+      end
+
+      local v234 = v189
+      local state = f87("State: ")
+      v234.Text = state .. f87(adonisSFA.waitText or adonisSFA.status)
+
+      for _, _ in ipairs(list22) do
+      end
+    end
+  end)
+
+  local fromRGB = Color3.fromRGB
+
+  local v235 = {
+    Common = { fromRGB(235, 235, 235), fromRGB(200, 200, 210) },
+    Uncommon = { fromRGB(200, 255, 180), fromRGB(40, 215, 70) },
+    Rare = { fromRGB(170, 230, 255), fromRGB(20, 130, 255) },
+    Epic = { fromRGB(205, 130, 255), fromRGB(120, 25, 220) },
+    Legendary = { fromRGB(255, 250, 160), fromRGB(255, 130, 0) },
+    Mythic = { fromRGB(255, 175, 150), fromRGB(255, 40, 30) },
+    Humanoid = { fromRGB(190, 255, 250), fromRGB(0, 210, 200) },
+    Secret = { fromRGB(155, 155, 175), fromRGB(75, 75, 90) },
+    Ancient = { fromRGB(250, 225, 170), fromRGB(205, 140, 60) },
+    Divine = { fromRGB(255, 150, 215), fromRGB(225, 40, 150) },
+    Ethereal = { fromRGB(225, 200, 255), fromRGB(150, 100, 215) },
+    Cosmic = { fromRGB(255, 120, 240), fromRGB(70, 225, 255) },
+  }
+
+  local v236 = {
+    Silver = fromRGB(214, 222, 236),
+    Gold = fromRGB(255, 206, 36),
+    Ruby = fromRGB(255, 70, 110),
+    Rainbow = fromRGB(255, 255, 255),
+  }
+
+  local list25 = {
+    { 30, "Colossal" }, { 20, "Gigantic" }, { 10, "Massive" }, { 5, "Huge" }, { 3, "Large" },
+    { 2, "Big" },
+  }
+
+  local parent27 = getInstance("Frame", {
+    Name = "CatchPopup",
+    AnchorPoint = Vector2.new(1, 1),
+    Size = UDim2.fromOffset(300, 520),
+    Position = UDim2.new(1, -16, 1, touchEnabled and -150 or -16),
+    BackgroundTransparency = 1,
+    Parent = instance3,
+  }, {
+    getInstance("UIListLayout", {
+      VerticalAlignment = Enum.VerticalAlignment.Bottom,
+      HorizontalAlignment = Enum.HorizontalAlignment.Right,
+      SortOrder = Enum.SortOrder.LayoutOrder,
+      Padding = UDim.new(0, 8),
+    }),
+  })
+
+  local layoutOrder2 = 0
+
+  function adonisSFA.OnCatch(p118)
+    if not adonisSFA.Running or instance3.Parent == nil then
+      return
+    end
+
+    layoutOrder2 = layoutOrder2 + 1
+    local list26 = {}
+
+    for _, value59 in ipairs(parent27:GetChildren()) do
+      if value59:IsA("Frame") then
+        list26[#list26 + 1] = value59
+      end
+    end
+
+    table.sort(list26, function(p119, p120) return p119.LayoutOrder < p120.LayoutOrder end)
+
+    while #list26 >= (touchEnabled and 2 or 4) do
+      table.remove(list26, 1):Destroy()
+    end
+
+    local v237 = v235[p118.tier] and v235[p118.tier][1]
+
+    local v238 = v237
+    v238 = v237 or fromRGB(255, 255, 255)
+
+    local v239 = v235[p118.tier] and v235[p118.tier][2]
+
+    local backgroundColor3 = v239
+    backgroundColor3 = v239 or fromRGB(255, 200, 60)
+
+    local instance26 = getInstance("Frame", {
+      Size = UDim2.fromOffset(290, 84),
+      BackgroundTransparency = 1,
+      LayoutOrder = layoutOrder2,
+      Parent = parent27,
+    })
+
+    local parent28 = getInstance("Frame", {
+      Size = UDim2.fromScale(1, 1),
+      Position = UDim2.new(1, 40, 0, 0),
+      BackgroundColor3 = v167.surf,
+      Parent = instance26,
+    }, { f81(12) })
+
+    local parent29 = f83(Color3.new(1, 1, 1), 2)
+    parent29.Parent = parent28
+
+    local instance27 = getInstance("UIGradient", {
+      Color = ColorSequence.new(v238, backgroundColor3),
+      Parent = parent29,
+    })
+
+    local parent30 = getInstance("Frame", {
+      Size = UDim2.fromOffset(68, 68),
+      Position = UDim2.fromOffset(8, 8),
+      BackgroundColor3 = backgroundColor3,
+      BackgroundTransparency = 0.7,
+      Parent = parent28,
+    }, { f81(10) })
+
+    local v240
+    local v241
+
+    pcall(function()
+      local icons = v28.Icons
+      local v242 = icons.Creatures[p118.name]
+
+      v240 = {
+        icons.Sheets.Normal[v242[1]], Vector2.new(v242[2] * icons.Size, v242[3] * icons.Size),
+        Vector2.new(icons.Size, icons.Size),
+      }
+    end)
+
+    if v240 and v240[1] then
+      v241 = getInstance("ImageLabel", {
+        Size = UDim2.fromScale(0.2, 0.2),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Image = v240[1],
+        ImageRectOffset = v240[2],
+        ImageRectSize = v240[3],
+        ScaleType = Enum.ScaleType.Fit,
+        Parent = parent30,
+      })
+    else
+      v241 = f84({
+        Text = string.upper(string.sub(p118.name, 1, 1)),
+        TextSize = 34,
+        Font = v168.black,
+        Size = UDim2.fromScale(0.2, 0.2),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = parent30,
+      })
+    end
+
+    local v243
+    local name5 = p118.name
+    pcall(function() name5 = tostring(v28.Eggs.info(p118.name).shown or p118.name) end)
+
+    for _, value60 in ipairs(list25) do
+      if not v243 and p118.scale >= value60[1] - 0.001 then
+        v243 = value60[2]
+      end
+    end
+
+    local function f112(text7, p121, p122, p123, textSize, textColor3, black)
+      return f84({
+        Text = text7,
+        TextSize = textSize,
+        Font = black or v168.bold,
+        TextColor3 = textColor3,
+        Size = UDim2.fromOffset(p123, textSize + 4),
+        Position = UDim2.fromOffset(p121, p122),
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        Parent = parent28,
+      })
+    end
+
+    f112(name5, 84, 8, 198, 15, fromRGB(255, 255, 255), v168.black)
+    f112("$" .. getText2(p118.cash) .. "/s", 84, 28, 198, 14, fromRGB(120, 255, 140))
+    f112(p118.tier, 84, 49, 96, 13, v238, v168.black)
+
+    if v243 then
+      f112(v243, 180, 49, 100, 13, fromRGB(255, 215, 90), v168.black)
+    end
+
+    if p118.mutation then
+      local v244 = "✦ " .. tostring(p118.mutation)
+      f112(v244, 84, 64, 198, 11, v236[p118.mutation] or fromRGB(255, 255, 255))
+    end
+
+    local instance28 = getInstance("Frame", {
+      Size = UDim2.new(1, -16, 0, 3),
+      Position = UDim2.new(0, 8, 1, -5),
+      BackgroundColor3 = backgroundColor3,
+      BorderSizePixel = 0,
+      Parent = parent28,
+    }, { f81(2) })
+
+    getCreate(parent28, 0.45, { Position = UDim2.fromScale(0, 0) }, Enum.EasingStyle.Back)
+    getCreate(v241, 0.55, { Size = UDim2.fromScale(0.95, 0.95) }, Enum.EasingStyle.Back)
+    getCreate(instance28, 5, { Size = UDim2.new(0, 0, 0, 3) }, Enum.EasingStyle.Linear)
+
+    task.spawn(function()
+      local now8 = os.clock()
+
+      while true do
+        local parent31 = adonisSFA.Running and instance26.Parent and os.clock() - now8 < 5
+
+        if parent31 then
+          local v245 = os.clock() - now8
+          instance27.Rotation = v245 * 120 % 360
+          v241.Rotation = math.sin(v245 * 3) * 6
+          task.wait()
+        else
+          break
+        end
+      end
+
+      if not instance26.Parent then
+        return
+      end
+
+      getCreate(
+        parent28, 0.35, { Position = UDim2.new(1, 40, 0, 0) }, Enum.EasingStyle.Quint,
+        Enum.EasingDirection.In
+      )
+
+      task.wait(0.4)
+      pcall(function() instance26:Destroy() end)
+    end)
+  end
+
+  adonisSFA.menuOpen = true
+
+  f89()
+  f94()
+  f102()
+  f92("Adonis Hub", v19 and "loaded (config restored)" or "loaded")
+
+  instance8.Size = UDim2.fromOffset(880, 528)
+  instance8.BackgroundTransparency = 1
+
+  getCreate(instance8, 0.25, { Size = UDim2.fromOffset(880, 540), BackgroundTransparency = 0 })
+
+  instance3:SetAttribute("UiRole", "Always")
+  instance3.Parent = localPlayer:WaitForChild("PlayerGui")
+end)
+
+if not ok21 then
+  f4("MENU LỖI: %s", tostring(result14))
+end
+
+local v246 = "?"
+
+if v10.identify then
+  local ok27, identify = pcall(v10.identify)
+
+  if ok27 then
+    v246 = tostring(identify)
+  end
+end
+
+f4(
+  "test_v11 | PlaceId %s v%s | %s | %s", getText(game.PlaceId), getText(game.PlaceVersion),
+  v246, getText3()
+)
+
+local list27 = {}
+
+for _, value61 in ipairs({
+  "writefile", "readfile", "isfile", "makefolder", "asset", "request", "clipboard",
+  "firesignal", "getconnections", "click", "identity",
+}) do
+  list27[#list27 + 1] = value61 .. "=" .. (v10[value61] and "có" or "KHÔNG")
+end
+
+f4(
+  "API: %s | touch=%s keyboard=%s mouse=%s", table.concat(list27, " "),
+  tostring(userInputService.TouchEnabled), tostring(userInputService.KeyboardEnabled),
+  tostring(userInputService.MouseEnabled)
+)
+
+local viewportSize5 = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
+
+if viewportSize5 then
+  f4("Màn hình %.0fx%.0f", viewportSize5.X, viewportSize5.Y)
+end
+
+f4(
+  "Module: Eggs=%s ShotCutscene=%s Scope=%s AnimalIndex=%s", tostring(v28.Eggs ~= nil),
+  tostring(v28.ShotCutscene ~= nil), tostring(v28.Scope ~= nil),
+  tostring(v28.AnimalIndex ~= nil)
+)
+
+if game.PlaceId ~= v1 then
+  f4("SAI GAME: cần PlaceId %s", getText(134649509355224))
+end
+
+f13("EggAction", "Sync")
+
+pcall(function()
+  runService:BindToRenderStep("SFA_Aim", Enum.RenderPriority.Camera.Value + 2, function() end)
+end)
+
+local function f113(p124, p125)
+  task.spawn(function()
+    local ok28, result20 = pcall(p125)
+
+    if not ok28 then
+      f4("%s LỖI: %s", p124, tostring(result20))
+    end
+  end)
+end
+
+f113("Herd", function()
+  local now9
+
+  while adonisSFA.Running do
+    local ok29, result21 = pcall(function()
+      local v247, want2 = f34()
+      local sniping2 = adonisSFA.sniping
+      local v248 = sniping2
+
+      if sniping2 then
+        local v249 = os.clock() - adonisSFA.sniping < 2
+        local v250 = v249
+
+        if v249 then
+          local v251 = getSilentSnipe() ~= "scope"
+          local v252 = v251
+
+          if v251 then
+            local i8 = v28.Herd and want2 and want2.i and not f23()
+            v252 = i8
+          end
+
+          v250 = v252
+        end
+
+        v248 = v250
+      end
+
+      if v248 and not f39(want2) then
+        now9 = now9 or os.clock()
+
+        if os.clock() - now9 >= 1.5 and os.clock() >= (adonisSFA.watchAt or 0) then
+          adonisSFA.watchAt = os.clock() + v2.WatchEvery
+          local list28 = { want2.i }
+
+          for _, value62 in ipairs(f36(v247)) do
+            if value62 ~= want2.i then
+              list28[#list28 + 1] = value62
+            end
+          end
+
+          while #list28 > 6 do
+            table.remove(list28)
+          end
+
+          f13("HerdWatch", list28)
+          local herdList = waitForChild:FindFirstChild("HerdList")
+          local count10 = 0
+
+          if herdList then
+            local ok30, result22 = pcall(herdList.InvokeServer, herdList, want2.i)
+
+            if ok30 and type(result22) == "table" then
+              for _, value63 in pairs(result22) do
+                f35(value63)
+                count10 = count10 + 1
+              end
+            end
+          end
+
+          if adonisSFA.watchTop ~= want2.i then
+            local i9 = want2.i
+
+            adonisSFA.watched = true
+            adonisSFA.watchTop = i9
+
+            f4(
+              "Game không tải map %s (edge=%.0f): xin server được %d thú",
+              tostring(want2.name), v247, count10
+            )
+          end
+        end
+      elseif not v248 or adonisSFA.watchTop then
+        now9 = nil
+
+        if adonisSFA.watchTop and (not want2 or f39(want2)) then
+          adonisSFA.watchTop = nil
+        end
+      else
+        now9 = nil
+      end
+
+      for key21, value64 in pairs(map2) do
+        if seen[key21] or not getPosition(value64) then
+          map2[key21] = nil
+        end
+      end
+    end)
+
+    if not ok29 and not adonisSFA.herdErr then
+      adonisSFA.herdErr = true
+      f4("Herd LỖI: %s", tostring(result21))
+    end
+
+    task.wait(0.5)
+  end
+
+  if adonisSFA.watched then
+    pcall(function() f13("HerdWatch", f36((getLowest()))) end)
+  end
+end)
+
+f113("Pets", function()
+  local flag3 = false
+
+  while adonisSFA.Running do
+    if adonisSFA.HideOtherPets then
+      flag3 = true
+      local ok31, result23 = pcall(f77)
+
+      if not ok31 and not adonisSFA.hideErr then
+        adonisSFA.hideErr = true
+        f4("Hide Others Pets LỖI: %s", tostring(result23))
+      end
+    elseif flag3 then
+      flag3 = false
+      f76()
+    end
+
+    task.wait(0.5)
+  end
+
+  if flag3 then
+    f76()
+  end
+end)
+
+f113("Tap", function()
+  while adonisSFA.Running do
+    local autoTapBoost = adonisSFA.AutoTapBoost
+
+    local afkStation = autoTapBoost
+
+    afkStation = autoTapBoost and getGetAttribute("AfkTraining")
+      and getFindFirstChild("AfkStation")
+
+    if afkStation and afkStation.Enabled then
+      for _, value65 in ipairs(afkStation:GetChildren()) do
+        local v253 = value65.Name == "Tap"
+
+        local button = v253
+        button = v253 and value65:FindFirstChild("Button")
+
+        if button and not seen6[value65] then
+          seen6[value65] = true
+          task.wait(v2.TapDelay)
+
+          if value65.Parent then
+            local afkBoostUntil = getGetAttribute("AfkBoostUntil")
+            adonisSFA.tapMethod = adonisSFA.tapMethod or 1
+            local v254 = f22(button, adonisSFA.tapMethod, false)
+
+            local v255 = v254
+
+            v255 = v254 and f14(
+              function() return getGetAttribute("AfkBoostUntil") ~= afkBoostUntil end, 1.5
+            )
+
+            f4(
+              "TAP x2: %s, click=%s", v255 and "OK" or "KHÔNG ăn",
+              v254 and v32[v254][1] or "không có"
+            )
+
+            if v254 and not v255 then
+              adonisSFA.tapMethod = v254 % 3 + 1
+            end
+          end
+        end
+      end
+    end
+
+    for key22 in pairs(seen6) do
+      if key22.Parent == nil then
+        seen6[key22] = nil
+      end
+    end
+
+    task.wait(0.1)
+  end
+end)
+
+f113("Skip", function()
+  while adonisSFA.Running do
+    if adonisSFA.SilentSnipe and f23() and v28.ShotCutscene then
+      local ok32, cancel = pcall(v28.ShotCutscene.cancel)
+
+      if not ok32 and not adonisSFA.skipErr then
+        adonisSFA.skipErr = true
+        f4("Skip cinema LỖI: %s", tostring(cancel))
+      end
+    end
+
+    task.wait(0.1)
+  end
+end)
+
+f113("Side", function()
+  while adonisSFA.Running do
+    local ok33, result24 = pcall(function()
+      if adonisSFA.AutoEquipBest and adonisSFA.newPet then
+        adonisSFA.newPet = false
+        f60()
+      end
+
+      f66()
+
+      if adonisSFA.AutoIndex and f69("index", 20) then
+        f68()
+      end
+
+      if adonisSFA.AutoQuest and os.clock() >= (v128.quest or 0) then
+        v128.quest = os.clock() + (f33() == false and 30 or 2)
+      end
+
+      if adonisSFA.AutoOffline and f69("offline", 600) then
+        f13("OfflineEarnings", "claim")
+      end
+    end)
+
+    if not ok33 then
+      f4("Side LỖI: %s", tostring(result24))
+      task.wait(2)
+    end
+
+    task.wait(0.25)
+  end
+end)
+
+f113("Main", function()
+  while adonisSFA.Running do
+    local ok34, result25 = pcall(f74)
+
+    if not ok34 then
+      f4("Main LỖI: %s", tostring(result25))
+      task.wait(1)
+    end
+  end
+end)
+
+f113("Save", function()
+  while adonisSFA.Running do
+    if flag then
+      f5()
+    end
+
+    if adonisSFA.AutoSaveConfig and not f8(v15) then
+      f9()
+    end
+
+    pcall(function()
+      if instance3 and instance3.Parent == nil then
+        instance3.Parent = localPlayer:FindFirstChildOfClass("PlayerGui")
+      end
+    end)
+
+    task.wait(2)
+  end
+end)
